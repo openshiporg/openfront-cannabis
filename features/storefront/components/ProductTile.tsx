@@ -14,7 +14,7 @@ export type TileProduct = {
 export function potencyFacts(product: TileProduct): string[] {
   const potency = product.potency; if (!potency) return [];
   const unit = potency.unit === 'percent' ? '%' : ' mg';
-  return [potency.strain ? potency.strain[0].toUpperCase() + potency.strain.slice(1) : '', potency.thc != null ? `THC ${potency.thc}${unit}` : '', potency.cbd != null ? `CBD ${potency.cbd}${unit}` : ''].filter(Boolean);
+  return [potency.strain ? (potency.strain === 'cbd' ? 'CBD' : potency.strain[0].toUpperCase() + potency.strain.slice(1)) : '', potency.thc != null ? `THC ${potency.thc}${unit}` : '', potency.cbd != null ? `CBD ${potency.cbd}${unit}` : ''].filter(Boolean);
 }
 
 export const channelLabel = (product: TileProduct) => [product.adultUseEligible && 'Adult-use', product.medicalEligible && 'Medical'].filter(Boolean).join(' · ');

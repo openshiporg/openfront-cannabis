@@ -45,8 +45,8 @@ function CategoryField({ name, title, errors, options, current }: { name: string
   const stale = current && !options.includes(current);
   return <Select name={name} title={title} errors={errors} required defaultValue={current ?? ''}>
     {!current && <option value="" disabled>Choose a category</option>}
-    {stale && <option value={current}>{current} (no rule)</option>}
-    {options.map(code => <option key={code} value={code}>{code}</option>)}
+    {stale && <option value={current}>{sentence(current)} (no rule)</option>}
+    {options.map(code => <option key={code} value={code}>{sentence(code)}</option>)}
   </Select>;
 }
 

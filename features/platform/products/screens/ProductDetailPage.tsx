@@ -20,7 +20,7 @@ export async function ProductDetailPage({ params: routeParams, searchParams }: {
     const missing = [!data.categories.limit.includes(product.categoryCode) && `No purchase limit for ${product.categoryCode}`, !data.categories.tax.includes(product.taxCategoryCode) && `No tax rule for ${product.taxCategoryCode}`].filter(Boolean).join(' · ');
     const facts: Array<[string, React.ReactNode]> = [
       ['SKU', <Ref key="s">{product.sku}</Ref>], ['Form and brand', [product.form, product.brand].filter(Boolean).join(' · ')],
-      ['Categories', <>limit {product.categoryCode} · tax {product.taxCategoryCode}</>],
+      ['Purchase limit and tax', `${sentenceCase(product.categoryCode)} · ${sentenceCase(product.taxCategoryCode)}`],
       ['Sale increment', <>{formatMicrounits(product.unitQuantityMicrounits, product.unitOfMeasure)} · counts {formatMicrounits(product.equivalencyMicrounits)} toward limits</>],
       ['Price', <span key="p" className="font-semibold tabular-nums">{formatMinorUnits(product.priceCents, data.currencyCode)}</span>],
       ['Channels', [product.adultUseEligible && 'Adult-use', product.medicalEligible && 'Medical'].filter(Boolean).join(' · ') || 'None'],

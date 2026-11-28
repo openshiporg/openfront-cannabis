@@ -23,11 +23,12 @@ function packageTone(pkg: CustodyPackage): DotTone {
 function potencyText(potency: Record<string, unknown> | null) {
   if (!potency || (potency.unit !== 'percent' && potency.unit !== 'mg')) return '';
   const unit = potency.unit === 'percent' ? '%' : ' mg';
-  return [typeof potency.thc === 'number' ? `THC ${potency.thc}${unit}` : '', typeof potency.cbd === 'number' ? `CBD ${potency.cbd}${unit}` : '', typeof potency.strain === 'string' && potency.strain ? potency.strain[0].toUpperCase() + potency.strain.slice(1) : ''].filter(Boolean).join(' · ');
+  return [typeof potency.thc === 'number' ? `THC ${potency.thc}${unit}` : '', typeof potency.cbd === 'number' ? `CBD ${potency.cbd}${unit}` : '', typeof potency.strain === 'string' && potency.strain ? sentenceCase(potency.strain) : ''].filter(Boolean).join(' · ');
 }
 
 function Quantity({ pkg }: { pkg: CustodyPackage }) {
   if (pkg.balance.state === 'discrepancy') return <span className="font-medium text-destructive">Balance discrepancy</span>;
+  if (pkg.balance.availableMicrounits === pkg.balance.onHandMicrounits) return <span className="tabular-nums">{formatMicrounits(pkg.balance.onHandMicrounits, pkg.unitOfMeasure)}</span>;
   return <span className="tabular-nums">{formatMicrounits(pkg.balance.availableMicrounits, pkg.unitOfMeasure)} <span className="text-muted-foreground">free of</span> {formatMicrounits(pkg.balance.onHandMicrounits, pkg.unitOfMeasure)}</span>;
 }
 
@@ -66,7 +67,7 @@ function PackageDetail({ pkg, release, timezone }: { pkg: CustodyPackage; releas
       <h3 className="text-xs font-semibold text-foreground">History {pkg.eventsCount > pkg.events.length && <span className="font-normal text-muted-foreground">· latest {pkg.events.length} of {pkg.eventsCount}</span>}</h3>
       <ol className="mt-2 space-y-3 border-l border-border pl-3">{pkg.events.length ? pkg.events.map(event => <li key={event.id} className="text-xs">
         <p className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium text-foreground">{sentenceCase(event.eventType)}</span><span className="font-mono">{event.quantityDeltaMicrounits >= 0 ? '+' : ''}{formatMicrounits(event.quantityDeltaMicrounits, pkg.unitOfMeasure)}</span></p>
-        <p className="mt-0.5 text-muted-foreground">{formatWhen(event.occurredAt, timezone)} · <span className="font-mono">{event.manifest?.manifestNumber || 'No manifest'}</span> · state report {readable(event.stateReportStatus)}</p>
+        <p className="mt-0.5 text-muted-foreground">{formatWhen(event.occurredAt, timezone)} · <span className="font-mono">{event.manifest?.manifestNumber || 'No manifest'}</span> · {sentenceCase(event.stateReportStatus)}</p>
       </li>) : <li className="text-xs text-muted-foreground">No events recorded.</li>}</ol>
       {pkg.eventsCount > pkg.events.length && <ButtonLink href="/dashboard/inventory-events" tone="quiet" className="mt-3">All inventory events</ButtonLink>}
     </section>

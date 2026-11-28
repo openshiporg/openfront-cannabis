@@ -107,7 +107,11 @@ export function evaluatePurchaseLimits(input: { capacity: BuyerCapacity; categor
   });
   if (decisions.length === 0) throw new Error("No purchase-limit policy exists for this buyer capacity");
   const denied = decisions.find(decision => !decision.allowed);
-  if (denied) throw new Error(`Configured ${denied.window} purchase limit exceeded for ${denied.categoryCode}`);
+  if (denied) {
+    const category = denied.categoryCode.replaceAll("_", " ");
+    const span = denied.window === "transaction" ? "in one sale" : denied.window === "day" ? "in one day" : denied.window === "rolling" ? `in ${denied.windowDays} days` : "in this allotment";
+    throw new Error(`This is over the purchase limit for ${category} ${span}. Take some ${category} off to continue.`);
+  }
   return decisions;
 }
 

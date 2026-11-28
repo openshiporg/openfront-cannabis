@@ -8,7 +8,9 @@ import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /** A stored code as sentence-case text: "inventory_discrepancy" → "Inventory discrepancy". */
+const CODE_WORDS: Record<string, string> = { state_queued: 'Awaiting state report', state_accepted: 'Reported to the state', state_rejected: 'State report rejected', local_recorded: 'Not reported', cbd: 'CBD' };
 export function sentenceCase(value: string | null | undefined) {
+  if (value && CODE_WORDS[value]) return CODE_WORDS[value];
   const text = (value || '').replaceAll('_', ' ').trim();
   return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : '';
 }
@@ -95,7 +97,7 @@ export function Tabs({ label, className, children }: { label: string; className?
 }
 
 export function TabLink({ href, active, count, className, children }: { href: string; active?: boolean; count?: ReactNode; className?: string; children: ReactNode }) {
-  return <Link href={href} aria-current={active ? 'page' : undefined} className={cn('inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-foreground aria-[current=page]:text-foreground max-sm:pb-3', className)}>
+  return <Link href={href} aria-current={active ? 'page' : undefined} className={cn('inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-foreground aria-[current=page]:text-foreground max-sm:min-h-11 max-sm:items-end max-sm:pb-3', className)}>
     {children}{count != null && <span className="tabular-nums text-xs font-normal text-muted-foreground">{count}</span>}
   </Link>;
 }
