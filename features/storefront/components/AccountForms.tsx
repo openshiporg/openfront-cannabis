@@ -17,8 +17,8 @@ export function SignInForm({ next }: { next?: string }) {
     <label className="block"><span className={label}>Password</span><input name="password" type="password" autoComplete="current-password" required maxLength={200} className="cn-field" /></label>
     <Problem state={state} />
     <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-    <p className="text-[15px] text-cn-ink-2">New here? <Link href={next ? `/account/signup?next=${encodeURIComponent(next)}` : '/account/signup'} className="cn-link">Create an account</Link></p>
-    <p className="text-[15px] text-cn-ink-2"><Link href="/dashboard/reset?from=account" className="cn-link">Forgot your password?</Link></p>
+    <p className="flex min-h-11 flex-wrap items-center gap-x-1.5 text-[15px] text-cn-ink-2">New here? <Link href={next ? `/account/signup?next=${encodeURIComponent(next)}` : '/account/signup'} className="cn-link inline-flex min-h-11 items-center">Create an account</Link></p>
+    <p className="text-[15px] text-cn-ink-2"><Link href="/dashboard/reset?from=account" className="cn-link inline-flex min-h-11 items-center">Forgot your password?</Link></p>
   </form>;
 }
 
@@ -34,7 +34,7 @@ export function SignUpForm({ next, minimumAge }: { next?: string; minimumAge: nu
     <label className="block"><span className={label}>Password (10 characters or more)</span><input name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} className="cn-field" /></label>
     <Problem state={state} />
     <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full" disabled={busy}>{busy ? 'Creating your account…' : 'Create account'}</button>
-    <p className="text-[15px] text-cn-ink-2">Already have one? <Link href={next ? `/account/signin?next=${encodeURIComponent(next)}` : '/account/signin'} className="cn-link">Sign in</Link></p>
+    <p className="flex min-h-11 flex-wrap items-center gap-x-1.5 text-[15px] text-cn-ink-2">Already have one? <Link href={next ? `/account/signin?next=${encodeURIComponent(next)}` : '/account/signin'} className="cn-link inline-flex min-h-11 items-center">Sign in</Link></p>
   </form>;
 }
 

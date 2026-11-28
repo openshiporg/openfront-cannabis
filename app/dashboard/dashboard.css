@@ -212,4 +212,5 @@ h3.tiptap-heading + h2.tiptap-heading {
   main :is(select, input:not([type="checkbox"], [type="radio"]), textarea) { font-size: 16px; }
   main input:is([type="checkbox"], [type="radio"]) { width: 20px; height: 20px; }
   header button { min-width: 44px; min-height: 44px; }
+  header nav a, .cn-table tbody td a { display: inline-flex; min-height: 44px; align-items: center; }
 }
