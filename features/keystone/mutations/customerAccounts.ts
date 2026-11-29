@@ -68,6 +68,17 @@ export async function registerCannabisCustomer(_root: unknown, args: { input: an
   return { created: true };
 }
 
+/**
+ * What the shopper is told about each order. An order the store released because its pickup time passed is stored
+ * as cancelled (the reason is on its audit event); the shopper sees "expired", since they did not cancel it.
+ */
+export async function shopperOrderStatuses(context: Context, carts: Array<{ id: string; status: string }>) {
+  const cancelled = carts.filter(cart => cart.status === "cancelled").map(cart => String(cart.id));
+  const lapsed = cancelled.length ? await context.sudo().query.AuditEvent.findMany({ where: { resourceType: { equals: "Cart" }, resourceId: { in: cancelled }, action: { equals: "cart.cancelled" }, reasonCode: { equals: "order_expired" } }, take: cancelled.length, query: "resourceId" }) : [];
+  const expired = new Set(lapsed.map(event => String(event.resourceId)));
+  return new Map(carts.map(cart => [String(cart.id), expired.has(String(cart.id)) ? "expired" : cart.status]));
+}
+
 const orderSummary = (cart: any) => ({
   reference: cart.reference, status: cart.status, totalCents: cart.totalCents, placedAt: cart.createdAt, pickupStart: cart.pickupWindowStart, pickupEnd: cart.pickupWindowEnd,
   paymentMethod: cart.paymentMethod, paymentStatus: cart.paymentStatus,
@@ -82,10 +93,11 @@ export async function cannabisCustomerAccount(_root: unknown, _args: unknown, co
   const account = await accountCustomer(context, located.scope);
   if (!account) return null;
   const carts = await context.sudo().query.Cart.findMany({ where: { customer: { id: { equals: account.id } }, source: { equals: "pickup" } }, orderBy: [{ createdAt: "desc" }], take: 50,
-    query: "reference status totalCents createdAt pickupWindowStart pickupWindowEnd paymentMethod paymentStatus lines(take: 20) { titleSnapshot quantityMicrounits unitPriceCents product { id unitQuantityMicrounits } }" });
+    query: "id reference status totalCents createdAt pickupWindowStart pickupWindowEnd paymentMethod paymentStatus lines(take: 20) { titleSnapshot quantityMicrounits unitPriceCents product { id unitQuantityMicrounits } }" });
+  const statuses = await shopperOrderStatuses(context, carts as any);
   const text = (key: string) => typeof account.contact[key] === "string" ? account.contact[key] as string : "";
   return { name: account.name, email: account.email, phone: text("phone"), dateOfBirth: text("dateOfBirth"), customerReference: account.reference,
-    timezone: located.authority.premises.timezone ?? "", currencyCode: located.authority.premises.currencyCode ?? "USD", orders: carts.map(orderSummary) };
+    timezone: located.authority.premises.timezone ?? "", currencyCode: located.authority.premises.currencyCode ?? "USD", orders: carts.map(cart => ({ ...orderSummary(cart), status: statuses.get(String(cart.id)) ?? cart.status })) };
 }
 
 /** Change the name and phone the store sees on the shopper's orders. */

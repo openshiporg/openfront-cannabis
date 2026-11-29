@@ -9,7 +9,7 @@ import { serializableTransaction } from "../domain/transaction";
 import { createPayment } from "../utils/paymentProviderAdapter";
 import { ALLOCATION_PACKAGE_SELECTION, cancelCannabisCart, purchaseWindowTotals, SYSTEM_CANCEL } from "./commerce";
 import { documentHash } from "./customers";
-import { accountCustomer } from "./customerAccounts";
+import { accountCustomer, shopperOrderStatuses } from "./customerAccounts";
 import { calculateTaxCents, requireTaxRule } from "../domain/cannabisPolicy";
 import { onlineCardConfig, onlineCardProvider, releaseOnlinePayment } from "./onlinePayments";
 import { EXPIRABLE_CART_STATUSES } from "../domain/lifecycles";
@@ -260,8 +260,9 @@ export async function cannabisPickupOrder(_root: unknown, args: { reference: str
   const proof = typeof args.proof === "string" ? args.proof.trim() : "";
   const cart = await context.sudo().query.Cart.findOne({ where: { reference }, query: "id reference status source guestProofHash customer { user { id } } subtotalCents taxCents discountCents totalCents pickupWindowStart pickupWindowEnd pickupName paymentMethod paymentStatus premises { timezone currencyCode } lines(take: 50) { titleSnapshot quantityMicrounits subtotalCents totalCents product { unitQuantityMicrounits } }" });
   if (!cart || cart.source !== "pickup" || !ownsOrder(context, cart, proof)) throw new Error("We couldn’t find that order");
+  const status = (await shopperOrderStatuses(context, [cart as any])).get(String(cart.id)) ?? cart.status;
   return {
-    reference: cart.reference, status: cart.status, name: cart.pickupName, paymentMethod: cart.paymentMethod, paymentStatus: cart.paymentStatus, currencyCode: cart.premises?.currencyCode ?? "USD", timezone: cart.premises?.timezone ?? "",
+    reference: cart.reference, status, name: cart.pickupName, paymentMethod: cart.paymentMethod, paymentStatus: cart.paymentStatus, currencyCode: cart.premises?.currencyCode ?? "USD", timezone: cart.premises?.timezone ?? "",
     pickupStart: cart.pickupWindowStart, pickupEnd: cart.pickupWindowEnd, subtotalCents: cart.subtotalCents, taxCents: cart.taxCents, discountCents: cart.discountCents, totalCents: cart.totalCents,
     lines: (cart.lines || []).map((line: any) => ({ title: line.titleSnapshot, units: Math.round(line.quantityMicrounits / (line.product?.unitQuantityMicrounits || line.quantityMicrounits)), totalCents: line.subtotalCents })), // pre-tax, so the lines add up to the Subtotal shown under them
   };

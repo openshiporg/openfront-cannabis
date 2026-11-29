@@ -8,7 +8,7 @@ import { publicGraphql } from '../lib/api';
 type Order = { reference: string; status: string; name: string; paymentMethod: string; paymentStatus: string; currencyCode: string; timezone: string; pickupStart: string; pickupEnd: string;
   subtotalCents: number; taxCents: number; discountCents: number; totalCents: number; lines: Array<{ title: string; units: number; totalCents: number }> };
 
-const STATE: Record<string, string> = { reserved: 'Reserved. We’re getting it ready.', picking: 'We’re picking your order.', staged: 'Ready for pickup.', final_verification: 'Ready for pickup.', completed: 'Picked up. Thank you!', cancelled: 'Cancelled.', expired: 'This order expired.' };
+const STATE: Record<string, string> = { reserved: 'Reserved. We’re getting it ready.', picking: 'We’re picking your order.', staged: 'Ready for pickup.', final_verification: 'Ready for pickup.', completed: 'Picked up. Thank you!', cancelled: 'This order was cancelled.', expired: 'The pickup time passed before this order was collected, so we released it. You’re welcome to order again.' };
 
 const HEADING: Record<string, string> = { cancelled: 'Order cancelled', expired: 'Order expired', completed: 'Order picked up' };
 const heading = (text: string) => <h1 className="cn-display mb-6 text-[56px] text-cn-ink sm:text-[88px]">{text}</h1>;
