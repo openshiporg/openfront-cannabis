@@ -34,7 +34,7 @@ function describeTax(rule: Record<string, unknown>) {
   return `${codeLabel(String(rule.categoryCode ?? '?'))} · ${CAPACITY_LABEL[String(rule.capacity)] ?? String(rule.capacity ?? '?')} · ${rate}`;
 }
 
-type Access = 'inventory' | 'compliance' | 'authority' | 'sales' | 'finance' | 'reports';
+type Access = 'inventory' | 'compliance' | 'authority' | 'sales' | 'finance' | 'reports' | 'stateReporting';
 const WORKSPACE_GROUPS: Array<{ title: string; items: Array<{ title: string; detail: string; href: string; access: Access }> }> = [
   { title: 'Sell', items: [
     { title: 'POS', detail: 'Carts, preparation and receipts', href: '/dashboard/platform/pos', access: 'sales' },
@@ -51,7 +51,7 @@ const WORKSPACE_GROUPS: Array<{ title: string; items: Array<{ title: string; det
     { title: 'Customers', detail: 'Eligibility and history', href: '/dashboard/platform/customers', access: 'compliance' },
     { title: 'Recalls', detail: 'Recall cases and held packages', href: '/dashboard/platform/recalls', access: 'compliance' },
     { title: 'Incidents', detail: 'Incidents and deadlines', href: '/dashboard/platform/incidents', access: 'compliance' },
-    { title: 'State reporting', detail: 'Files for the state system', href: '/dashboard/platform/reconciliation', access: 'reports' },
+    { title: 'State reporting', detail: 'Files for the state system', href: '/dashboard/platform/reconciliation', access: 'stateReporting' },
     { title: 'Audit log', detail: 'Who did what, and when', href: '/dashboard/platform/audit', access: 'reports' },
   ] },
   { title: 'Store', items: [

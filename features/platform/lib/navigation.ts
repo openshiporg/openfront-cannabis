@@ -12,6 +12,8 @@ export interface PlatformNavItem {
   exact?: boolean;
   // The role grant the page's workspace query needs; the link is hidden for roles without it.
   permission?: string;
+  // A second grant that also opens the page.
+  orPermission?: string;
 }
 
 export interface PlatformNavGroup {
@@ -37,7 +39,7 @@ export const platformNavItems: PlatformNavItem[] = [
   { title: 'Sales', href: '/platform/sales', permission: 'canManageSales', color: 'blue', description: 'Receipts, state reporting and refunds.', icon: Receipt, group: 'operations' },
   { title: 'Cash', href: '/platform/cash', permission: 'canManageFinance', color: 'yellow', description: 'Registers, shifts and cash variances.', icon: Banknote, group: 'operations' },
   { title: 'Payment providers', href: '/platform/payment-providers', permission: 'canManageFinance', color: 'indigo', description: 'Cash, debit and bank payment adapters.', icon: CreditCard, group: 'operations' },
-  { title: 'State reporting', href: '/platform/reconciliation', permission: 'canViewReports', color: 'indigo', description: 'Files for the state system and what it has confirmed.', icon: Scale, group: 'operations' },
+  { title: 'State reporting', href: '/platform/reconciliation', permission: 'canViewReports', orPermission: 'canManageIntegrations', color: 'indigo', description: 'Files for the state system and what it has confirmed.', icon: Scale, group: 'operations' },
   { title: 'Incidents', href: '/platform/incidents', permission: 'canManageCompliance', color: 'red', description: 'Compliance incidents and notification deadlines.', icon: AlertTriangle, group: 'operations' },
   { title: 'Audit log', href: '/platform/audit', permission: 'canViewReports', color: 'slate', description: 'Who did what, and when.', icon: ScrollText, group: 'operations' },
 ];
@@ -61,5 +63,5 @@ export function canOpenPlatformHref(href: string, grants: Partial<Record<string,
   const slug = href.split('/platform/')[1]?.split(/[/?#]/)[0];
   if (!slug) return true;
   const item = platformNavItems.find((entry) => entry.href === `/platform/${slug}`);
-  return !item?.permission || grants?.[item.permission] === true;
+  return !item?.permission || grants?.[item.permission] === true || Boolean(item.orPermission && grants?.[item.orPermission] === true);
 }

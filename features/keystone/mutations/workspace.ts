@@ -14,7 +14,7 @@ const UNRESOLVED_INCIDENT = ["open", "contained", "investigating", "reported"];
 
 // `read` sections show records for diagnosis and history while operating
 // authority is lapsed; `operational` sections require current license/credential.
-const sectionAuthority: Record<string, { permission: CannabisPermission; activity: string; mode: "read" | "operational" }> = {
+const sectionAuthority: Record<string, { permission: CannabisPermission; or?: CannabisPermission; activity: string; mode: "read" | "operational" }> = {
   overview: { permission: "canAccessDashboard", activity: "authority", mode: "read" },
   authority: { permission: "canManageAuthority", activity: "authority", mode: "read" },
   compliance: { permission: "canManageCompliance", activity: "eligibility", mode: "operational" },
@@ -23,7 +23,8 @@ const sectionAuthority: Record<string, { permission: CannabisPermission; activit
   menu: { permission: "canManageInventory", activity: "inventory", mode: "operational" },
   pos: { permission: "canManageSales", activity: "sale", mode: "operational" },
   cash: { permission: "canManageFinance", activity: "cash", mode: "operational" },
-  reconciliation: { permission: "canViewReports", activity: "state_reporting", mode: "operational" },
+  // State reporting is the whole job of a role that only holds the integrations grant.
+  reconciliation: { permission: "canViewReports", or: "canManageIntegrations", activity: "state_reporting", mode: "operational" },
   incidents: { permission: "canManageCompliance", activity: "incident", mode: "read" },
   staff: { permission: "canManagePeople", activity: "authority", mode: "read" },
   customers: { permission: "canManageCompliance", activity: "eligibility", mode: "read" },
@@ -113,10 +114,15 @@ export default async function cannabisOperationsWorkspace(_root: unknown, args: 
   if (!required) throw new Error("Unsupported workspace section");
   const options = readOptions(args.options);
   let readAuthority: Awaited<ReturnType<typeof requireReadAuthority>>;
+  let held = required.permission;
   try { readAuthority = await requireReadAuthority(context, required.permission); }
-  catch { return { section, state: "forbidden" }; }
+  catch {
+    if (!required.or) return { section, state: "forbidden" };
+    try { readAuthority = await requireReadAuthority(context, required.or); held = required.or; }
+    catch { return { section, state: "forbidden" }; }
+  }
   let operatingClosedReason: string | null = null;
-  try { await requireOperationalAuthority(context, required.permission, required.activity); }
+  try { await requireOperationalAuthority(context, held, required.activity); }
   catch (error) { operatingClosedReason = error instanceof Error ? error.message : "Operating authority is not current"; }
   if (required.mode === "operational" && operatingClosedReason) return { section, state: "operating_closed", reason: operatingClosedReason };
 
@@ -144,8 +150,8 @@ export default async function cannabisOperationsWorkspace(_root: unknown, args: 
   base.salesRules = { version: rulePack?.version ?? null, problem: rulePackProblem(rulePack) };
 
   if (section === "overview") {
-    const role = (await sudo.query.User.findOne({ where: { id: authority.actor.id }, query: "role { canManageInventory canManageCompliance canManageAuthority canManageSales canManageFinance canViewReports }" }))?.role;
-    const result: Record<string, unknown> = { ...base, access: { inventory: role?.canManageInventory === true, compliance: role?.canManageCompliance === true, authority: role?.canManageAuthority === true, sales: role?.canManageSales === true, finance: role?.canManageFinance === true, reports: role?.canViewReports === true } };
+    const role = (await sudo.query.User.findOne({ where: { id: authority.actor.id }, query: "role { canManageInventory canManageCompliance canManageAuthority canManageSales canManageFinance canViewReports canManageIntegrations }" }))?.role;
+    const result: Record<string, unknown> = { ...base, access: { inventory: role?.canManageInventory === true, compliance: role?.canManageCompliance === true, authority: role?.canManageAuthority === true, sales: role?.canManageSales === true, finance: role?.canManageFinance === true, reports: role?.canViewReports === true, stateReporting: role?.canViewReports === true || role?.canManageIntegrations === true } };
     if (role?.canManageInventory === true && !operatingClosedReason) {
       const ready = await page(context, "InventoryPackage", { where: { ...scope, ...readyPackageWhere(now) }, orderBy: [{ expiresAt: "asc" }], take: 10, query: "id packageUid expiresAt quantityOnHandMicrounits reservedMicrounits unitOfMeasure product { name }" });
       const [held, receiving] = await Promise.all([

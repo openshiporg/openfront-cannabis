@@ -18,7 +18,7 @@ const quantity = (micro: number) => String(Number((micro / 1_000_000).toFixed(4)
  * Each download is written to the audit log so the page can show when the store last reported.
  */
 export async function cannabisStateReportExport(_root: unknown, args: { kind: string; from: string; to: string }, context: Context) {
-  const authority = await requireReadAuthority(context, "canViewReports").catch(() => requireReadAuthority(context, "canManageSales"));
+  const authority = await requireReadAuthority(context, "canViewReports").catch(() => requireReadAuthority(context, "canManageIntegrations")).catch(() => requireReadAuthority(context, "canManageSales"));
   const kind = args.kind === "adjustments" ? "adjustments" : args.kind === "sales" ? "sales" : null;
   if (!kind) throw new Error("Choose sales or package adjustments");
   const from = String(args.from || ""); const to = String(args.to || "");

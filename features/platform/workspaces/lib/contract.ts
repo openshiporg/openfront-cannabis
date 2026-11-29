@@ -64,7 +64,7 @@ const sections = {
     inventory: nullable(obj({ ready: arr(obj({ id: str, packageUid: str, expiresAt: date, quantityOnHandMicrounits: int, reservedMicrounits: int, unitOfMeasure: str, product: nullable(named) }), 10), readyTotal: count, heldTotal: count, receivingTotal: count })),
     incidents: nullable(obj({ open: arr(incident, 10), openTotal: count, overdueTotal: count })),
     authorityAccess: (v: unknown) => v === true,
-    access: obj({ inventory: bool, compliance: bool, authority: bool, sales: bool, finance: bool, reports: bool }),
+    access: obj({ inventory: bool, compliance: bool, authority: bool, sales: bool, finance: bool, reports: bool, stateReporting: bool }),
   }),
   authority: obj({ ...base,
     self: obj({ credentialId: optStr, isOwner: bool, approvalLimitCents: int }),

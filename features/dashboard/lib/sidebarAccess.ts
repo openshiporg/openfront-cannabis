@@ -21,7 +21,7 @@ export function visibleSidebarLists<T extends SidebarList>(lists: T[], user: Sid
  * A platform page whose first segment is a list path follows that list's visibility, and a page
  * that names a role grant needs that grant; other pages stay visible to dashboard users.
  */
-export function visiblePlatformItems<T extends { href: string; permission?: string }>(
+export function visiblePlatformItems<T extends { href: string; permission?: string; orPermission?: string }>(
   items: T[],
   lists: SidebarList[],
   user: SidebarUser
@@ -30,7 +30,7 @@ export function visiblePlatformItems<T extends { href: string; permission?: stri
   const hiddenPaths = new Set(lists.filter((list) => list.isHidden).map((list) => list.path))
   return items.filter((item) => {
     // A page that names a role grant is hidden when the loaded role lacks it.
-    if (item.permission && user?.role && user.role[item.permission] !== true) return false
+    if (item.permission && user?.role && user.role[item.permission] !== true && !(item.orPermission && user.role[item.orPermission] === true)) return false
     const slug = item.href.split('/platform/')[1]?.split(/[/?#]/)[0]
     return !slug || !hiddenPaths.has(slug)
   })
