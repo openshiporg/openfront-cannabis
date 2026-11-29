@@ -143,7 +143,7 @@ export default async function MenuPage({ searchParams }: { searchParams?: Search
           <span className="cn-num text-[16px] text-cn-ink-3">{shown.length} {shown.length === 1 ? 'item' : 'items'}</span>
         </div>
         {catalog.length > 0 && <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <form action="/#menu" role="search" className="hidden w-full min-w-0 items-center gap-2 sm:flex lg:max-w-[520px]">
+          <form action="/#menu" role="search" className="flex w-full min-w-0 items-center gap-2 lg:max-w-[520px]">
             {activeForm && <input type="hidden" name="form" value={activeForm} />}{channel && <input type="hidden" name="channel" value={channel} />}{sort !== 'featured' && <input type="hidden" name="sort" value={sort} />}
             <label className="min-w-0 flex-1"><span className="sr-only">Search the menu</span><input name="q" type="search" defaultValue={q} maxLength={80} placeholder="Search by name or form" className="cn-field" /></label>
             <button type="submit" className="cn-btn min-h-12">Search</button>
