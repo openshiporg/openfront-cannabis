@@ -51,7 +51,8 @@ export async function signIn(prevState: AuthState, formData: FormData) {
   }
 
   // Next.js redirects throw; keep this outside the catch.
-  redirect(from);
+  // With no page asked for, staff open on the Control room.
+  redirect(from === '/dashboard' ? '/dashboard/platform' : from);
 }
 
 export async function signUp(prevState: AuthState, formData: FormData) {
