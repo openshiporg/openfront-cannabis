@@ -74,7 +74,7 @@ export function ReceivingWorkbenchClient({ data, params }: { data: Data; params:
   const selected = manifests.find(manifest => manifest.id === selectedId) || manifests[0];
   return <div className="space-y-4 px-4 pb-28 md:px-6" data-testid="receiving-custody-workbench">
     <section aria-label="Receiving summary" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px]">
-      <Link href="/dashboard/platform/inventory?filter=receiving" className="underline-offset-4 hover:underline"><StatusText tone={data.receivingHoldTotal ? 'warn' : 'muted'}>{data.receivingHoldTotal} in receiving hold</StatusText></Link>
+      <Link href="/dashboard/platform/inventory?filter=receiving" className="inline-flex items-center underline-offset-4 hover:underline max-sm:min-h-11"><StatusText tone={data.receivingHoldTotal ? 'warn' : 'muted'}>{data.receivingHoldTotal} in receiving hold</StatusText></Link>
       <StatusText tone={data.discrepancyTotal ? 'danger' : 'muted'}>{data.discrepancyTotal} manifest{data.discrepancyTotal === 1 ? '' : 's'} with discrepancies</StatusText>
       <span className="text-muted-foreground"><span className="tabular-nums">{data.manifests.total}</span> inbound manifests</span>
     </section>

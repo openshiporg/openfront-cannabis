@@ -244,7 +244,7 @@ export function RevokeCredentialForm({ credentialId, status, name }: { credentia
     return Boolean(next) && window.confirm(`${next === 'terminated' ? 'Terminate' : 'Suspend'} the credential for ${name}?`);
   }
   return <details className="mt-2">
-    <summary className="inline-flex cursor-pointer list-none text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline [&::-webkit-details-marker]:hidden">Suspend or terminate</summary>
+    <summary className="inline-flex cursor-pointer list-none items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline max-sm:min-h-11 [&::-webkit-details-marker]:hidden">Suspend or terminate</summary>
     <form onSubmit={onSubmit(confirmChange)} onChange={markDirty} className="mt-2 flex flex-wrap items-end gap-2">
       <input type="hidden" name="idempotencyKey" value={key} /><input type="hidden" name="credentialId" value={credentialId} />
       <Select name="nextStatus" title="Change to" errors={state.fieldErrors} disabled={pending} required defaultValue=""><option value="" disabled>Choose</option>{status !== 'suspended' && <option value="suspended">Suspended</option>}<option value="terminated">Terminated</option></Select>

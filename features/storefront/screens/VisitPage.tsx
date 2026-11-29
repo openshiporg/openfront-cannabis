@@ -19,7 +19,7 @@ export async function VisitPage() {
   const rows: Array<[string, React.ReactNode]> = [
     ['Address', address.length ? <>{address.map(line => <span key={line} className="block">{line}</span>)}</> : 'Not published'],
     ['Hours', open ? <><span className="block">Daily {open.hours}</span><span className="mt-1 inline-flex items-baseline gap-2 text-cn-ink-2"><span aria-hidden="true" className={`cn-dot ${open.open ? 'bg-cn-ok' : 'bg-cn-ink-3'}`} />{open.label}</span></> : 'Not published'],
-    ['Phone', visit?.phone ? <a href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`} className="font-semibold text-cn-ink underline decoration-cn-line decoration-2 underline-offset-4 hover:decoration-cn-ink">{visit.phone}</a> : 'Not published'],
+    ['Phone', visit?.phone ? <a href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center font-semibold text-cn-ink underline decoration-cn-line decoration-2 underline-offset-4 hover:decoration-cn-ink">{visit.phone}</a> : 'Not published'],
     ['Age', ages.medical != null ? `${ages.adult}+ adult-use · ${ages.medical}+ with a medical card · valid ID` : `${ages.adult}+ · valid ID`],
     ['Payment', tenders.length ? tenders.join(' · ') : 'Not published'],
     ['Ordering', 'Order ahead for pickup, or walk in'],
