@@ -7,12 +7,11 @@ import { pickupSlots } from "../domain/pickupWindows";
 import { ageAtPremises } from "../domain/premisesTime";
 import { serializableTransaction } from "../domain/transaction";
 import { createPayment } from "../utils/paymentProviderAdapter";
-import { getPublicPaymentProviderConfig } from "../utils/paymentProviderConfig";
 import { ALLOCATION_PACKAGE_SELECTION, cancelCannabisCart, purchaseWindowTotals, SYSTEM_CANCEL } from "./commerce";
 import { documentHash } from "./customers";
 import { accountCustomer } from "./customerAccounts";
 import { calculateTaxCents, requireTaxRule } from "../domain/cannabisPolicy";
-import { CARD_PROVIDER_CODE, onlineCardProvider, releaseOnlinePayment } from "./onlinePayments";
+import { onlineCardConfig, onlineCardProvider, releaseOnlinePayment } from "./onlinePayments";
 import { EXPIRABLE_CART_STATUSES } from "../domain/lifecycles";
 import { publicAuthority } from "./public";
 import { assertInteger, assertText, stableHash } from "./workflow";
@@ -60,7 +59,7 @@ export async function cannabisPickupOptions(_root: unknown, _args: unknown, cont
   const { pack, premises } = authority;
   const timezone = premises.timezone || ""; // no zone on the store: offer no times rather than guess one
   const card = pack.pickupEnabled && Array.isArray(pack.allowedTenderTypes) && (pack.allowedTenderTypes as string[]).includes("debit")
-    ? getPublicPaymentProviderConfig(CARD_PROVIDER_CODE) : null;
+    ? await onlineCardConfig(context) : null;
   return {
     pickupEnabled: pack.pickupEnabled === true && Boolean(timezone),
     minimumAge: pack.adultMinimumAge,

@@ -5050,6 +5050,7 @@ type Mutation {
   configureCannabisProduct(input: JSON!): JSON!
   configureRegister(input: JSON!): JSON!
   linkTenderPaymentProvider(input: JSON!): JSON!
+  connectCardPaymentProvider(input: JSON!): JSON!
   openRegisterShift(input: JSON!): JSON!
   closeRegisterShift(input: JSON!): JSON!
   approveCashVariance(input: JSON!): JSON!

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Context } from ".keystone/types";
 import { refundPayment } from "../utils/paymentProviderAdapter";
-import { isPaymentProviderConfigured } from "../utils/paymentProviderConfig";
+import { getPublicPaymentProviderConfig, isPaymentProviderConfigured } from "../utils/paymentProviderConfig";
 import { RELEASABLE_PAYMENT_STATUSES } from "../domain/lifecycles";
 
 export const CARD_PROVIDER_CODE = "pp_authorizenet_authorizenet";
@@ -9,13 +9,13 @@ const PROVIDER_SELECTION = "id code isInstalled credentials createPaymentFunctio
 
 /**
  * The card provider for online orders, or null when card payment is not available.
- * Authorize.net is configured by the host's environment; its provider record is created here (idempotently)
- * so staff can capture the authorization at pickup.
+ * The store connects Authorize.net on its Payment providers page (keys kept on the provider record); a host
+ * may instead supply them in its environment, in which case the record is created here (idempotently).
  */
 export async function onlineCardProvider(context: Context, scope: { organizationId: string; premisesId: string }, ensure: boolean) {
-  if (!isPaymentProviderConfigured(CARD_PROVIDER_CODE)) return null;
   const sudo = context.sudo();
   let provider = await sudo.query.PaymentProvider.findOne({ where: { code: CARD_PROVIDER_CODE }, query: PROVIDER_SELECTION });
+  if (!isPaymentProviderConfigured(CARD_PROVIDER_CODE, provider?.credentials as any)) return null;
   if (!provider && ensure) {
     provider = await sudo.query.PaymentProvider.createOne({ data: { name: "Authorize.net", code: CARD_PROVIDER_CODE, isInstalled: true, credentials: {}, metadata: {},
       createPaymentFunction: "authorizenet", capturePaymentFunction: "authorizenet", refundPaymentFunction: "authorizenet", getPaymentStatusFunction: "authorizenet", generatePaymentLinkFunction: "authorizenet", handleWebhookFunction: "authorizenet" }, query: PROVIDER_SELECTION });
@@ -28,6 +28,13 @@ export async function onlineCardProvider(context: Context, scope: { organization
   // order's card authorization is captured and refunded through this card provider directly.
   if (debit.length !== 1) return null;
   return provider;
+}
+
+/** The public Accept.js identifiers for the checkout, or null when card payment is not connected or is switched off. */
+export async function onlineCardConfig(context: Context) {
+  const provider = await context.sudo().query.PaymentProvider.findOne({ where: { code: CARD_PROVIDER_CODE }, query: "id isInstalled credentials" });
+  if (provider && !provider.isInstalled) return null;
+  return getPublicPaymentProviderConfig(CARD_PROVIDER_CODE, provider?.credentials as any);
 }
 
 /**

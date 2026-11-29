@@ -9,6 +9,7 @@ import {
   mapTransactionStatus,
   mapWebhookEventType,
   refundPaymentFunction,
+  verifyMerchantKeys,
 } from "../features/integrations/payment/authorizenet.ts";
 
 const realFetch = globalThis.fetch;
@@ -128,4 +129,26 @@ test("webhook HMAC-SHA512 over the raw body is enforced", async () => {
   assert.equal(verified.resource.amountCents, 1250);
   await assert.rejects(handleWebhookFunction({ rawBody: rawBody + " ", headers: { "x-anet-signature": signature } }), /signature/);
   await assert.rejects(handleWebhookFunction({ rawBody, headers: {} }), /signature/);
+});
+
+test("keys saved by the store are used instead of the host environment", async () => {
+  process.env.AUTHORIZENET_API_LOGIN_ID = "envlogin"; process.env.AUTHORIZENET_TRANSACTION_KEY = "envsecret"; process.env.AUTHORIZENET_ENV = "test";
+  const provider = { credentials: { apiLoginId: "storelogin", transactionKey: "storesecret", clientKey: "storepublic", env: "production" } };
+  const calls: Array<{ url: string; body: any }> = [];
+  globalThis.fetch = (async (url: any, init: any) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return reply({ messages: { resultCode: "Ok" }, transactionResponse: { responseCode: "1", transId: "777", authCode: "A1" } }); }) as typeof fetch;
+  const result = await createPaymentFunction({ provider, amount: 1250, currency: "USD", opaqueData: { dataDescriptor: "d", dataValue: "v" }, idempotencyKey: "PU-1" });
+  assert.equal(result.status, "authorized");
+  assert.equal(calls[0].url, "https://api.authorize.net/xml/v1/request.api");
+  assert.deepEqual(calls[0].body.createTransactionRequest.merchantAuthentication, { name: "storelogin", transactionKey: "storesecret" });
+  const session = await createPaymentFunction({ provider, amount: 1250, currency: "USD" });
+  assert.deepEqual((session as any).acceptJs, { apiLoginId: "storelogin", clientKey: "storepublic", env: "production" });
+});
+
+test("key check finds the service that accepts the keys and returns its public client key", async () => {
+  const urls: string[] = [];
+  globalThis.fetch = (async (url: any) => { urls.push(String(url)); return reply(String(url).includes("apitest") ? { publicClientKey: "pub123", messages: { resultCode: "Ok" } } : { messages: { resultCode: "Error", message: [{ code: "E00007" }] } }); }) as typeof fetch;
+  assert.deepEqual(await verifyMerchantKeys("login", "key"), { env: "test", clientKey: "pub123" });
+  assert.deepEqual(urls, ["https://api.authorize.net/xml/v1/request.api", "https://apitest.authorize.net/xml/v1/request.api"]);
+  globalThis.fetch = (async () => reply({ messages: { resultCode: "Error" } })) as typeof fetch;
+  assert.equal(await verifyMerchantKeys("login", "bad"), null);
 });

@@ -12,7 +12,7 @@ const RESOURCES: Array<[string, string]> = [
 const ACTION_WORDS: Record<string, string> = {
   'authority_pack.installed': 'Sales rules installed', 'authority.rule_pack.amended': 'Sales rules amended', 'staff.authority.provisioned': 'Staff added',
   'cart.pos.created': 'POS cart created', 'cart.line.reserved': 'Cart line reserved', 'state.inbox.recorded': 'State event recorded',
-  'storefront.settings.configured': 'Store settings saved',
+  'storefront.settings.configured': 'Store settings saved', 'payment.provider.connected': 'Card payment connected', 'tender.provider.linked': 'Payment type matched to provider',
 };
 
 /** "catalog.product.amended" → "Product amended". */
@@ -24,7 +24,7 @@ const RESOURCE_WORDS: Record<string, [noun: string, page: string]> = {
   Product: ['Product', 'menu'], Customer: ['Customer', 'customers'], Sale: ['Receipt', 'sales'], InventoryPackage: ['Package', 'inventory'], PackageHold: ['Hold on package', 'inventory'],
   RecallCase: ['Recall', 'recalls'], StaffCredential: ['Credential', 'staff'], User: ['Staff member', 'staff'], CannabisLicense: ['License', 'authority'],
   JurisdictionRulePack: ['Sales rules', 'authority'], Premises: ['Premises', 'authority'], Register: ['Register', 'cash'], RegisterShift: ['Shift', 'cash'],
-  ComplianceIncident: ['Incident', 'incidents'], StorefrontSettings: ['Store settings', 'store-settings'], RegulatedManifest: ['Manifest', 'receiving'],
+  ComplianceIncident: ['Incident', 'incidents'], PaymentProvider: ['Payment provider', 'payment-providers'], StorefrontSettings: ['Store settings', 'store-settings'], RegulatedManifest: ['Manifest', 'receiving'],
 };
 const DETAIL_PAGES = new Set(['menu', 'customers', 'sales']);
 

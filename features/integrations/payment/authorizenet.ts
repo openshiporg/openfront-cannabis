@@ -20,24 +20,22 @@ type Input = {
   headers?: Record<string, string>;
 };
 
-const isProduction = () => process.env.AUTHORIZENET_ENV === "production";
-const endpoint = () =>
-  isProduction() ? "https://api.authorize.net/xml/v1/request.api" : "https://apitest.authorize.net/xml/v1/request.api";
+type Provider = Input["provider"];
+// Keys the store saved on its Payment providers page win; the host's environment is the fallback.
+const saved = (provider: Provider, key: string) => (typeof provider?.credentials?.[key] === "string" ? provider.credentials[key].trim() : "");
+const isProduction = (provider?: Provider) => (saved(provider, "apiLoginId") ? saved(provider, "env") === "production" : process.env.AUTHORIZENET_ENV === "production");
+const API = { production: "https://api.authorize.net/xml/v1/request.api", test: "https://apitest.authorize.net/xml/v1/request.api" };
+const endpoint = (provider?: Provider) => (isProduction(provider) ? API.production : API.test);
 
-function merchantAuthentication() {
-  const name = process.env.AUTHORIZENET_API_LOGIN_ID;
-  const transactionKey = process.env.AUTHORIZENET_TRANSACTION_KEY;
+function merchantAuthentication(provider?: Provider) {
+  const name = saved(provider, "apiLoginId") || process.env.AUTHORIZENET_API_LOGIN_ID;
+  const transactionKey = saved(provider, "apiLoginId") ? saved(provider, "transactionKey") : process.env.AUTHORIZENET_TRANSACTION_KEY;
   if (!name || !transactionKey) throw new Error("Authorize.net credentials are not configured");
   return { name, transactionKey };
 }
 
-const ref = (value: string) => value.replace(/[^A-Za-z0-9-]/g, "").slice(-20);
-const dollars = (minor: number) => (minor / 100).toFixed(2);
-const cents = (value: unknown) => Math.round(Number(value) * 100);
-
-async function call(operation: string, body: Record<string, unknown>, refId?: string): Promise<any> {
-  const payload = { [operation]: { merchantAuthentication: merchantAuthentication(), ...(refId ? { refId: ref(refId) } : {}), ...body } };
-  const response = await fetch(endpoint(), {
+async function post(url: string, payload: unknown): Promise<any> {
+  const response = await fetch(url, {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.timeout(30_000),
@@ -45,8 +43,28 @@ async function call(operation: string, body: Record<string, unknown>, refId?: st
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw new Error(`Authorize.net HTTP ${response.status}`);
-  const result = JSON.parse((await response.text()).replace(/^\uFEFF/, ""));
-  return result;
+  return JSON.parse((await response.text()).replace(/^\uFEFF/, ""));
+}
+
+/**
+ * Asks Authorize.net whether it knows this API login ID and transaction key, and which of its two services
+ * they belong to. Returns the account's public client key (used by Accept.js in the browser), or null when
+ * neither service accepts the keys. Throws when Authorize.net cannot be reached.
+ */
+export async function verifyMerchantKeys(apiLoginId: string, transactionKey: string): Promise<{ env: "production" | "test"; clientKey: string } | null> {
+  for (const env of ["production", "test"] as const) {
+    const result = await post(API[env], { getMerchantDetailsRequest: { merchantAuthentication: { name: apiLoginId, transactionKey } } });
+    if (result?.messages?.resultCode === "Ok") return { env, clientKey: typeof result.publicClientKey === "string" ? result.publicClientKey : "" };
+  }
+  return null;
+}
+
+const ref = (value: string) => value.replace(/[^A-Za-z0-9-]/g, "").slice(-20);
+const dollars = (minor: number) => (minor / 100).toFixed(2);
+const cents = (value: unknown) => Math.round(Number(value) * 100);
+
+async function call(provider: Provider, operation: string, body: Record<string, unknown>, refId?: string): Promise<any> {
+  return post(endpoint(provider), { [operation]: { merchantAuthentication: merchantAuthentication(provider), ...(refId ? { refId: ref(refId) } : {}), ...body } });
 }
 
 function transactionError(result: any) {
@@ -83,7 +101,7 @@ export function mapWebhookEventType(type: string) {
   return "unknown";
 }
 
-export async function createPaymentFunction({ amount, currency, opaqueData, cart, order, idempotencyKey, captureNow }: Input) {
+export async function createPaymentFunction({ provider, amount, currency, opaqueData, cart, order, idempotencyKey, captureNow }: Input) {
   if (!Number.isSafeInteger(amount) || (amount as number) <= 0) throw new Error("Invalid payment amount");
   if (String(currency || "").toUpperCase() !== "USD") throw new Error("Authorize.net adapter supports USD only");
   if (!opaqueData) {
@@ -93,14 +111,15 @@ export async function createPaymentFunction({ amount, currency, opaqueData, cart
       amount,
       currency: "USD",
       acceptJs: {
-        apiLoginId: process.env.AUTHORIZENET_API_LOGIN_ID || "",
-        clientKey: process.env.NEXT_PUBLIC_AUTHORIZENET_CLIENT_KEY || "",
-        env: isProduction() ? "production" : "test",
+        apiLoginId: saved(provider, "apiLoginId") || process.env.AUTHORIZENET_API_LOGIN_ID || "",
+        clientKey: saved(provider, "apiLoginId") ? saved(provider, "clientKey") : process.env.NEXT_PUBLIC_AUTHORIZENET_CLIENT_KEY || "",
+        env: isProduction(provider) ? "production" : "test",
       },
     };
   }
   const invoiceNumber = ref(String(order?.displayId || order?.orderNumber || order?.id || cart?.id || "order"));
   const result = await call(
+    provider,
     "createTransactionRequest",
     {
       transactionRequest: {
@@ -129,24 +148,26 @@ export async function createPaymentFunction({ amount, currency, opaqueData, cart
   };
 }
 
-export async function capturePaymentFunction({ paymentId, amount, idempotencyKey }: Input) {
+export async function capturePaymentFunction({ provider, paymentId, amount, idempotencyKey }: Input) {
   if (!paymentId) throw new Error("Payment reference is required");
   const result = await call(
+    provider,
     "createTransactionRequest",
     { transactionRequest: { transactionType: "priorAuthCaptureTransaction", ...(amount ? { amount: dollars(amount) } : {}), refTransId: paymentId } },
     idempotencyKey || paymentId,
   );
   const tx = result.transactionResponse;
   if (result.messages?.resultCode === "Ok" && tx?.responseCode === "1") {
-    return getPaymentStatusFunction({ paymentId });
+    return getPaymentStatusFunction({ provider, paymentId });
   }
   // A capture we cannot confirm stays unknown; the caller reconciles via getPaymentStatus.
   return { status: "unknown", error: transactionError(result) };
 }
 
-export async function cancelPaymentFunction({ paymentId, idempotencyKey }: Input) {
+export async function cancelPaymentFunction({ provider, paymentId, idempotencyKey }: Input) {
   if (!paymentId) throw new Error("Payment reference is required");
   const result = await call(
+    provider,
     "createTransactionRequest",
     { transactionRequest: { transactionType: "voidTransaction", refTransId: paymentId } },
     idempotencyKey || `void${paymentId}`,
@@ -155,20 +176,21 @@ export async function cancelPaymentFunction({ paymentId, idempotencyKey }: Input
   return { status: ok ? "canceled" : "unknown", error: ok ? undefined : transactionError(result) };
 }
 
-export async function refundPaymentFunction({ paymentId, amount, currency, idempotencyKey }: Input) {
+export async function refundPaymentFunction({ provider, paymentId, amount, currency, idempotencyKey }: Input) {
   if (!paymentId) throw new Error("Payment reference is required");
-  const details = await call("getTransactionDetailsRequest", { transId: paymentId });
+  const details = await call(provider, "getTransactionDetailsRequest", { transId: paymentId });
   const transaction = details.transaction;
   if (!transaction) throw new Error(transactionError(details));
   const settled = transaction.transactionStatus === "settledSuccessfully";
   if (!settled) {
     // Unsettled transactions cannot be refunded, only voided (full amount).
     if (amount != null && amount !== cents(transaction.authAmount)) throw new Error("This card payment has not settled yet, so only the full amount can be refunded. Refund part of it after it settles.");
-    const voided = await cancelPaymentFunction({ paymentId, idempotencyKey });
+    const voided = await cancelPaymentFunction({ provider, paymentId, idempotencyKey });
     return { ...voided, status: voided.status === "canceled" ? "refunded" : voided.status, amount: cents(transaction.authAmount), currency: "USD", method: "void" };
   }
   const refundAmount = amount ?? cents(transaction.settleAmount);
   const result = await call(
+    provider,
     "createTransactionRequest",
     {
       transactionRequest: {
@@ -185,9 +207,9 @@ export async function refundPaymentFunction({ paymentId, amount, currency, idemp
   return { status: ok ? "refunded" : "unknown", amount: refundAmount, currency: currency || "USD", data: tx, error: ok ? undefined : transactionError(result), method: "refund" };
 }
 
-export async function getPaymentStatusFunction({ paymentId }: Input) {
+export async function getPaymentStatusFunction({ provider, paymentId }: Input) {
   if (!paymentId) throw new Error("Payment reference is required");
-  const result = await call("getTransactionDetailsRequest", { transId: paymentId });
+  const result = await call(provider, "getTransactionDetailsRequest", { transId: paymentId });
   const transaction = result.transaction;
   if (!transaction) return { status: "unknown", error: transactionError(result) };
   const status = mapTransactionStatus(transaction.transactionStatus);
@@ -200,13 +222,13 @@ export async function getPaymentStatusFunction({ paymentId }: Input) {
   };
 }
 
-export async function generatePaymentLinkFunction({ paymentId }: Input) {
-  const host = isProduction() ? "https://account.authorize.net" : "https://sandbox.authorize.net";
+export async function generatePaymentLinkFunction({ provider, paymentId }: Input) {
+  const host = isProduction(provider) ? "https://account.authorize.net" : "https://sandbox.authorize.net";
   return `${host}/ui/themes/sandbox/Transaction/TransactionReceipt.aspx?transid=${encodeURIComponent(paymentId || "")}`;
 }
 
-export async function handleWebhookFunction({ rawBody, headers = {} }: Input) {
-  const signatureKey = process.env.AUTHORIZENET_SIGNATURE_KEY;
+export async function handleWebhookFunction({ provider, rawBody, headers = {} }: Input) {
+  const signatureKey = saved(provider, "signatureKey") || process.env.AUTHORIZENET_SIGNATURE_KEY;
   if (!signatureKey) throw new Error("Authorize.net webhook signature key is not configured");
   if (!rawBody) throw new Error("Raw webhook body is required");
   const supplied = String(headers["x-anet-signature"] || "").toLowerCase();

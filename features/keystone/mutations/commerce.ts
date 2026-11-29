@@ -449,7 +449,7 @@ export async function finalizeCannabisSale(_root: unknown, args: { input: any },
         // The online order's own card authorization is captured by the card processor that authorized it;
         // any other non-cash tender is a store terminal approval, settled through the tender's configured provider.
         const provider = cardAuthorization && tender.providerReference === cardAuthorization ? await onlineCardProvider(tx, { organizationId: authority.organizationId!, premisesId: authority.premisesId! }, false) : config.paymentProvider;
-        if (!provider || !provider.isInstalled || !isPaymentProviderConfigured(provider.code)) throw new Error("Configured payment provider is not installed or configured");
+        if (!provider || !provider.isInstalled || !isPaymentProviderConfigured(provider.code, provider.credentials)) throw new Error("Configured payment provider is not installed or configured");
         let result: any;
         try {
           result = await capturePayment({ provider, paymentId: tender.providerReference, amount, currency: authority.actor.premises?.currencyCode || "USD", idempotencyKey: `${input.idempotencyKey}:capture:${index}` });

@@ -5,8 +5,7 @@ import { NEUTRAL_STOREFRONT_SETTINGS, projectPublicStorefrontSettings } from "..
 import { ageAtPremises, calendarDate, endOfLocalDate } from "../domain/premisesTime";
 import { isRuntimeCapabilityEnabled, requireRuntimeCapability } from "../domain/runtimeCapabilities";
 import { assertText, requireRulePack, runControlledOperation, stableHash } from "./workflow";
-import { isPaymentProviderConfigured } from "../utils/paymentProviderConfig";
-import { CARD_PROVIDER_CODE } from "./onlinePayments";
+import { onlineCardConfig } from "./onlinePayments";
 import { releaseExpiredOrders } from "./onlineOrders";
 
 const proofHash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -40,7 +39,7 @@ async function publicVisit(context: Context, scope: Awaited<ReturnType<typeof pu
     minimumAge = pack.adultMinimumAge; medicalMinimumAge = pack.medicalEnabled ? pack.medicalMinimumAge : null;
     // Same test the checkout uses before it offers a card (cannabisPickupOptions).
     pickupEnabled = pack.pickupEnabled === true;
-    cardOnline = pack.pickupEnabled === true && tenders.includes("debit") && isPaymentProviderConfigured(CARD_PROVIDER_CODE);
+    cardOnline = pack.pickupEnabled === true && tenders.includes("debit") && Boolean(await onlineCardConfig(context));
   } catch { /* Sales rules unavailable: show only the address. */ }
   return { address: { line1: pick("line1"), city: pick("city"), region: pick("region"), postalCode: pick("postalCode"), country: pick("country") }, phone: pick("phone"), timezone: scope.premises.timezone ?? null, hours, tenders, minimumAge, medicalMinimumAge, cardOnline, pickupEnabled };
 }

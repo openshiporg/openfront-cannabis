@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import type { Context } from ".keystone/types";
 import { requireRuntimeCapability } from "../domain/runtimeCapabilities";
 import { refundPayment } from "../utils/paymentProviderAdapter";
 import { isPaymentProviderConfigured } from "../utils/paymentProviderConfig";
 import { verifySecondApprover, withApprover } from "./approval";
-import { onlineCardProvider } from "./onlinePayments";
+import { CARD_PROVIDER_CODE, onlineCardProvider } from "./onlinePayments";
+import { verifyMerchantKeys } from "../../integrations/payment/authorizenet";
 import { validateReconciliationSubmission } from "../domain/reconciliationEvidence";
 import { assertProviderEventScopeMatch } from "../domain/providerEventScope";
 import { isCompleteShiftCashEventRead } from "../domain/operatorReadBounds";
@@ -29,12 +31,44 @@ export async function linkTenderPaymentProvider(_root: unknown, args: { input: a
   return runControlledOperation(context, input, { permission: "canManageFinance", activity: "cash", scope: "linkTenderPaymentProvider", resourceType: "TenderConfiguration", action: "tender.provider.linked", lockKeys: [String(input.tenderConfigurationId)] }, async (tx, authority) => {
     const sudo = tx.sudo();
     const tender = await sudo.query.TenderConfiguration.findOne({ where: { id: assertText(input.tenderConfigurationId, "Tender configuration") }, query: "id type organization { id } premises { id }" });
-    const provider = await sudo.query.PaymentProvider.findOne({ where: { id: assertText(input.paymentProviderId, "Payment provider") }, query: "id code isInstalled" });
+    const provider = await sudo.query.PaymentProvider.findOne({ where: { id: assertText(input.paymentProviderId, "Payment provider") }, query: "id code isInstalled credentials" });
     if (!tender || tender.organization?.id !== authority.organizationId || tender.premises?.id !== authority.premisesId || tender.type === "cash") throw new Error("Tender configuration is outside finance authority or cannot accept a provider");
-    if (!provider || !provider.isInstalled || !isPaymentProviderConfigured(provider.code)) throw new Error("Payment provider is not installed and configured");
+    if (!provider || !provider.isInstalled || !isPaymentProviderConfigured(provider.code, provider.credentials as any)) throw new Error("Payment provider is not installed and configured");
     await sudo.query.TenderConfiguration.updateOne({ where: { id: tender.id }, data: { paymentProvider: { connect: { id: provider.id } }, providerCode: provider.code }, query: "id" });
     return { id: tender.id, status: "linked", reference: provider.code };
   });
+}
+
+/**
+ * Connects the store's Authorize.net account for online card payment. The keys are checked with
+ * Authorize.net before anything is saved, and are kept on the provider record (never returned by the API,
+ * never written to the audit trail or the retained command).
+ */
+export async function connectCardPaymentProvider(_root: unknown, args: { input: any }, context: Context) {
+  const input = args.input || {};
+  const authority = await requireOperationalAuthority(context, "canManageFinance", "cash");
+  const apiLoginId = assertText(input.apiLoginId, "API login ID", 4, 60);
+  const transactionKey = assertText(input.transactionKey, "Transaction key", 8, 60);
+  const signatureKey = input.signatureKey ? assertText(input.signatureKey, "Signature key", 16, 300) : "";
+  let verified: Awaited<ReturnType<typeof verifyMerchantKeys>>;
+  try { verified = await verifyMerchantKeys(apiLoginId, transactionKey); }
+  catch { throw new Error("Authorize.net could not be reached to check these keys. Nothing was saved; try again in a minute."); }
+  if (!verified) throw new Error("Authorize.net did not accept this API login ID and transaction key. Check both and try again.");
+  if (!verified.clientKey) throw new Error("This Authorize.net account has no public client key yet. Create one under Account, Manage Public Client Key, then connect again.");
+  // Saving the same keys twice leaves the same record, so this needs no replay receipt; each save is audited.
+  const sudo = context.sudo();
+  const credentials = { apiLoginId, transactionKey, clientKey: verified.clientKey, env: verified.env, ...(signatureKey ? { signatureKey } : {}) };
+  const existing = await sudo.query.PaymentProvider.findOne({ where: { code: CARD_PROVIDER_CODE }, query: "id" });
+  const provider = existing
+    ? await sudo.query.PaymentProvider.updateOne({ where: { id: existing.id }, data: { credentials, isInstalled: true }, query: "id" })
+    : await sudo.query.PaymentProvider.createOne({ data: { name: "Authorize.net", code: CARD_PROVIDER_CODE, isInstalled: true, credentials, metadata: {},
+        createPaymentFunction: "authorizenet", capturePaymentFunction: "authorizenet", refundPaymentFunction: "authorizenet", getPaymentStatusFunction: "authorizenet", generatePaymentLinkFunction: "authorizenet", handleWebhookFunction: "authorizenet" }, query: "id" });
+  const result = { id: String(provider.id), status: "connected", reference: verified.env === "production" ? "live_account" : "test_account" };
+  await sudo.query.AuditEvent.createOne({ data: {
+    organization: { connect: { id: authority.organizationId } }, premises: { connect: { id: authority.premisesId } }, actor: { connect: { id: authority.actor.id } }, action: "payment.provider.connected",
+    resourceType: "PaymentProvider", resourceId: result.id, correlationId: randomUUID(), reasonCode: "card_keys_saved", evidence: result, evidenceHash: stableHash({ action: "payment.provider.connected", result }), occurredAt: new Date(),
+  }, query: "id" });
+  return result;
 }
 
 export async function configureRegister(_root: unknown, args: { input: any }, context: Context) {
