@@ -50,7 +50,9 @@ const { withAuth } = createAuth({
       // Send, then keep the outcome on the account (never the address or token) so staff can see a reset went out.
       let evidence: Record<string, string> = { status: "sent" };
       try {
-        const info = await sendPasswordResetEmail(args.token, args.identity);
+        // A shopper's link opens the shop's own reset page; staff links open the staff one.
+        const shopper = await args.context.sudo().query.User.findOne({ where: { id: String(args.itemId) }, query: "customerProfile { id }" });
+        const info = await sendPasswordResetEmail(args.token, args.identity, undefined, shopper?.customerProfile ? "/account/reset" : "/dashboard/reset");
         if (info?.messageId) evidence.messageId = String(info.messageId).slice(0, 200);
         if (info?.response) evidence.smtpResponse = String(info.response).slice(0, 300);
       } catch (caught) {

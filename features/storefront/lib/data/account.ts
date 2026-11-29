@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { keystoneClient } from '@/features/dashboard/lib/keystoneClient';
 import { runCommandRequest } from '@/features/platform/lib/commandClient';
+import { resetPassword } from '@/features/dashboard/actions/auth';
 
 const SESSION_COOKIE = 'keystonejs-session';
 
@@ -87,4 +88,21 @@ export async function changeCustomerPassword(_state: AccountFormState, formData:
     { current: String(formData.get('currentPassword') || ''), next: String(formData.get('newPassword') || '') });
   if (!response.success) return { error: response.message ?? 'We couldn’t change your password. Please try again.' };
   return { saved: 'Password changed' };
+}
+
+/** Emails a reset link. The answer is the same whether or not the address has an account. */
+export async function requestCustomerPasswordReset(_state: AccountFormState, formData: FormData): Promise<AccountFormState> {
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+  const result = await resetPassword({ message: null, success: null, formData: { email } }, formData, 'request');
+  if ('success' in result && result.success) return { saved: 'If there is an account for that email, we have sent a link to reset the password. It can take a minute to arrive.' };
+  return { error: ('message' in result && result.message) || 'We couldn’t send the link. Please try again.', values: { email } };
+}
+
+/** Sets a new password from the emailed link. */
+export async function resetCustomerPassword(_state: AccountFormState, formData: FormData): Promise<AccountFormState> {
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+  if (String(formData.get('password') || '').length < 10) return { error: 'Use 10 characters or more for the new password.', values: { email } };
+  const result = await resetPassword({ message: null, success: null, formData: { email } }, formData, 'reset');
+  if ('success' in result && result.success) return { saved: 'Your password is changed. You can sign in with it now.' };
+  return { error: ('message' in result && result.message) || 'We couldn’t change your password. Please try again.', values: { email } };
 }

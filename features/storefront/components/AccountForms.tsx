@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { changeCustomerPassword, saveCustomerProfile, signInCustomer, signUpCustomer, type AccountFormState } from '../lib/data/account';
+import { changeCustomerPassword, requestCustomerPasswordReset, resetCustomerPassword, saveCustomerProfile, signInCustomer, signUpCustomer, type AccountFormState } from '../lib/data/account';
 import { BIRTH_DATE_PATTERN, formatBirthDateInput } from '../lib/birth-date';
 import { useBag } from '../lib/bag';
 
@@ -18,7 +18,7 @@ export function SignInForm({ next }: { next?: string }) {
     <Problem state={state} />
     <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     <p className="flex min-h-11 flex-wrap items-center gap-x-1.5 text-[15px] text-cn-ink-2">New here? <Link href={next ? `/account/signup?next=${encodeURIComponent(next)}` : '/account/signup'} className="cn-link inline-flex min-h-11 items-center">Create an account</Link></p>
-    <p className="text-[15px] text-cn-ink-2"><Link href="/dashboard/reset?from=account" className="cn-link inline-flex min-h-11 items-center">Forgot your password?</Link></p>
+    <p className="text-[15px] text-cn-ink-2"><Link href="/account/reset" className="cn-link inline-flex min-h-11 items-center">Forgot your password?</Link></p>
   </form>;
 }
 
@@ -64,4 +64,30 @@ export function OrderAgain({ lines }: { lines: Array<{ id: string; name: string;
   const bag = useBag();
   if (!lines.length) return null;
   return <Link href="/bag" className="cn-btn" onClick={() => { for (const line of lines) bag.add({ id: line.id, name: line.name, priceCents: line.priceCents }, line.units); }}>Order again</Link>;
+}
+
+const backToSignIn = <p className="text-[15px] text-cn-ink-2"><Link href="/account/signin" className="cn-link inline-flex min-h-11 items-center">Back to sign in</Link></p>;
+
+export function ResetRequestForm() {
+  const [state, action, busy] = useActionState(requestCustomerPasswordReset, {});
+  if (state.saved) return <div className="space-y-4"><p role="status" className="text-[17px] text-cn-ink">{state.saved}</p>{backToSignIn}</div>;
+  return <form action={action} className="space-y-4">
+    <label className="block"><span className={label}>Email</span><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={state.values?.email} className="cn-field" /></label>
+    <Problem state={state} />
+    <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+    {backToSignIn}
+  </form>;
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action, busy] = useActionState(resetCustomerPassword, {});
+  if (state.saved) return <div className="space-y-4"><p role="status" className="text-[17px] text-cn-ink">{state.saved}</p><Link href="/account/signin" data-tone="ink" className="cn-btn min-h-12">Sign in</Link></div>;
+  return <form action={action} className="space-y-4">
+    <input type="hidden" name="token" value={token} />
+    <label className="block"><span className={label}>Email</span><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={state.values?.email} className="cn-field" /></label>
+    <label className="block"><span className={label}>New password (10 characters or more)</span><input name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} className="cn-field" /></label>
+    <Problem state={state} />
+    <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full" disabled={busy}>{busy ? 'Saving…' : 'Set new password'}</button>
+    {backToSignIn}
+  </form>;
 }

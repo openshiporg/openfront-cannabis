@@ -4,8 +4,9 @@ import { getCustomerAccount, signOutCustomer } from '../lib/data/account';
 import { getPublicCannabisMenu, getPublicCannabisStorefrontSettings } from '../lib/data/menu';
 import { formatPrice } from '../lib/format';
 import { ageRule } from '../lib/visit';
+import { passwordResetEmailAvailable } from '@/features/dashboard/lib/authFlow';
 import { menuForms, menuItems } from './MenuPage';
-import { OrderAgain, PasswordForm, ProfileForm, SignInForm, SignUpForm } from '../components/AccountForms';
+import { OrderAgain, PasswordForm, ProfileForm, ResetPasswordForm, ResetRequestForm, SignInForm, SignUpForm } from '../components/AccountForms';
 import { StorefrontShell } from '../components/StorefrontShell';
 
 const STATUS: Record<string, string> = { reserved: 'Reserved', preliminarily_eligible: 'Reserved', picking: 'Being picked', staged: 'Ready for pickup', final_verification: 'Ready for pickup', completed: 'Picked up', cancelled: 'Cancelled', expired: 'Expired', rejected: 'Not accepted' };
@@ -26,6 +27,19 @@ export async function AccountSignInPage({ searchParams }: { searchParams: Promis
       <h1 className={title}>Sign in</h1>
       <p className="mb-6 mt-3 text-[17px] text-cn-ink-2">See your orders and check out faster.</p>
       <SignInForm next={next} />
+    </section>
+  </StorefrontShell>;
+}
+
+export async function AccountResetPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
+  const [{ settings, forms }, query] = await Promise.all([frame(), searchParams]);
+  const token = typeof query.token === 'string' && query.token.length <= 200 ? query.token : null;
+  const canEmail = passwordResetEmailAvailable();
+  return <StorefrontShell settings={settings} forms={forms} current="account">
+    <section className="mx-auto max-w-[480px] px-4 py-10 sm:py-14">
+      <h1 className={title}>{token ? 'New password' : 'Reset password'}</h1>
+      <p className="mb-6 mt-3 text-[17px] text-cn-ink-2">{token ? 'Enter your account email and choose a new password.' : canEmail ? 'Enter your email and we’ll send you a link to choose a new password.' : 'We can’t email reset links right now. Call or visit the store and we’ll help you get back in.'}</p>
+      {token ? <ResetPasswordForm token={token} /> : canEmail ? <ResetRequestForm /> : <Link href="/account/signin" data-tone="ink" className="cn-btn min-h-12">Back to sign in</Link>}
     </section>
   </StorefrontShell>;
 }

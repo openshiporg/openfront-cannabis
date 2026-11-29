@@ -2,6 +2,7 @@
 import { Logo } from "../../components/Logo";
 import { ResetForm } from "./ResetForm";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { passwordResetEmailAvailable, RESET_EMAIL_UNAVAILABLE } from "../../lib/authFlow";
 
 type ResetPageProps = {
@@ -17,6 +18,8 @@ export async function ResetPage({ searchParams }: ResetPageProps) {
   const mode = token ? "reset" : "request";
   // Shoppers arrive from the storefront sign-in and go back there, not to staff sign-in.
   const fromShop = resolvedSearchParams.from === "account";
+  // Older shopper links pointed here; the shop has its own reset page.
+  if (fromShop && !token) redirect("/account/reset");
   const emailUnavailable = mode === "request" && !passwordResetEmailAvailable();
 
   return (

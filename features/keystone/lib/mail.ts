@@ -34,7 +34,7 @@ ${emailMuted("If you did not request this, you can safely ignore this email. You
   });
 }
 
-export async function sendPasswordResetEmail(resetToken: string, to: string, baseUrl?: string): Promise<{ messageId?: string; response?: string }> {
+export async function sendPasswordResetEmail(resetToken: string, to: string, baseUrl?: string, path = "/dashboard/reset"): Promise<{ messageId?: string; response?: string }> {
   // Use provided baseUrl or fall back to utility function
   const frontendUrl = baseUrl || getBaseUrlForEmails();
   
@@ -44,7 +44,7 @@ export async function sendPasswordResetEmail(resetToken: string, to: string, bas
     from: process.env.SMTP_FROM,
     subject: "Reset your password",
     html: passwordResetEmail({
-      url: `${frontendUrl}/dashboard/reset?token=${resetToken}`,
+      url: `${frontendUrl}${path}?token=${resetToken}`,
     }),
   });
 }
