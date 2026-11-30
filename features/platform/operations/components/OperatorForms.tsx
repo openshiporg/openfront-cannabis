@@ -35,7 +35,7 @@ function Select({ name, title, errors, children, defaultValue, disabled, require
 }
 
 function Check({ name, title, defaultChecked }: { name: string; title: string; defaultChecked?: boolean }) {
-  return <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm transition-colors has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" name={name} id={`field-${name}`} defaultChecked={defaultChecked} className="size-4 accent-green-700 dark:accent-green-400" />{title}</label>;
+  return <label className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm transition-colors has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" name={name} id={`field-${name}`} defaultChecked={defaultChecked} className="size-4 accent-green-700 dark:accent-green-400" />{title}</label>;
 }
 
 function CategoryField({ name, title, errors, options, current }: { name: string; title: string; errors?: FieldErrors; options: string[]; current?: string }) {

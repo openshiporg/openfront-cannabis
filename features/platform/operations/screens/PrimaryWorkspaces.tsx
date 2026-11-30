@@ -320,7 +320,7 @@ export async function MenuWorkspacePage({ searchParams }: { searchParams?: Searc
               <span key="c" className="text-muted-foreground">{[product.adultUseEligible && 'Adult-use', product.medicalEligible && 'Medical'].filter(Boolean).join(', ') || 'None'}</span>,
               <span key="p" className="font-medium">{formatMinorUnits(product.priceCents, data.currencyCode)}</span>,
               <span key="s" className={product.readyPackageCount > 0 ? 'whitespace-nowrap' : 'text-muted-foreground'}>{product.readyPackageCount > 0 ? <>{formatMicrounits(product.availableMicrounits, product.unitOfMeasure)} <span className="text-xs text-muted-foreground">· {product.readyPackageCount}{product.readyCountComplete ? '' : '+'} pkg</span></> : 'None'}</span>,
-              data.operating.open ? <ButtonLink key="e" href={`/dashboard/platform/menu/${encodeURIComponent(product.id)}#edit`} tone="quiet" className="min-h-7 px-2">Edit</ButtonLink> : <span key="e" />,
+              data.operating.open ? <ButtonLink key="e" href={`/dashboard/platform/menu/${encodeURIComponent(product.id)}#edit`} tone="quiet" className="min-h-7 px-2 max-sm:min-w-11">Edit</ButtonLink> : <span key="e" />,
             ]} />;
           }) : <Empty>{params.search ? 'No products match this search.' : 'No active products yet.'}</Empty>}
           <Pager basePath="/dashboard/platform/menu" params={params} nextCursor={data.products.nextCursor} shown={data.products.items.length} total={data.products.total} noun="products" />

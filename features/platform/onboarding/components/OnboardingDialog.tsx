@@ -262,9 +262,9 @@ function SetupForm({ onDirtyChange, onDone }: { onDirtyChange: (dirty: boolean) 
             {field('adultMinimumAge', 'Adult-use minimum age', { inputMode: 'numeric' })}
             {field('opensAt', 'Opens', { type: 'time' })}
             {field('closesAt', 'Closes', { type: 'time' })}
-            <label className="flex min-h-10 items-center gap-2.5 self-end rounded-lg border bg-background px-3 text-sm"><input type="checkbox" checked={values.medicalEnabled} onChange={event => set('medicalEnabled', event.target.checked)} className="size-4 accent-green-700" />Medical sales</label>
+            <label className="flex min-h-10 max-sm:min-h-11 items-center gap-2.5 self-end rounded-lg border bg-background px-3 text-sm"><input type="checkbox" checked={values.medicalEnabled} onChange={event => set('medicalEnabled', event.target.checked)} className="size-4 accent-green-700" />Medical sales</label>
             {values.medicalEnabled && field('medicalMinimumAge', 'Medical minimum age', { inputMode: 'numeric' })}
-            <label className="flex min-h-10 items-center gap-2.5 self-end rounded-lg border bg-background px-3 text-sm"><input type="checkbox" checked={values.pickupEnabled} onChange={event => set('pickupEnabled', event.target.checked)} className="size-4 accent-green-700" />Order-ahead pickup</label>
+            <label className="flex min-h-10 max-sm:min-h-11 items-center gap-2.5 self-end rounded-lg border bg-background px-3 text-sm"><input type="checkbox" checked={values.pickupEnabled} onChange={event => set('pickupEnabled', event.target.checked)} className="size-4 accent-green-700" />Order-ahead pickup</label>
           </div>
           <section className="space-y-2"><h4 className="text-xs font-medium">Purchase limits</h4><LimitsEditor rows={limits} onChange={rows => { setLimits(rows); onDirtyChange(true); }} errors={errors} /></section>
           <section className="space-y-2"><h4 className="text-xs font-medium">Tax rules</h4><TaxEditor rows={taxes} onChange={rows => { setTaxes(rows); onDirtyChange(true); }} errors={errors} /></section>
@@ -279,7 +279,7 @@ function SetupForm({ onDirtyChange, onDone }: { onDirtyChange: (dirty: boolean) 
         </div>}
         {step === 'Payments and reporting' && <div className="space-y-4">
           <fieldset className="space-y-2"><legend className="text-xs font-medium">Payment types</legend>
-            <div className="flex flex-wrap gap-2">{TENDER_TYPES.map(option => <label key={option.value} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" checked={values.tenders.includes(option.value)} onChange={event => set('tenders', event.target.checked ? [...values.tenders, option.value] : values.tenders.filter(type => type !== option.value))} className="size-4 accent-green-700" />{option.label}</label>)}</div>
+            <div className="flex flex-wrap gap-2">{TENDER_TYPES.map(option => <label key={option.value} className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" checked={values.tenders.includes(option.value)} onChange={event => set('tenders', event.target.checked ? [...values.tenders, option.value] : values.tenders.filter(type => type !== option.value))} className="size-4 accent-green-700" />{option.label}</label>)}</div>
             {errors.tenders && <p className="text-xs text-destructive">{errors.tenders}</p>}
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">

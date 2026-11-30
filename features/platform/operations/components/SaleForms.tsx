@@ -23,12 +23,12 @@ function Select({ name, title, errors, children, ...rest }: { name: string; titl
 }
 
 function Check({ name, title, errors }: { name: string; title: string; errors?: FieldErrors }) {
-  return <div><label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" name={name} id={`field-${name}`} className="size-4 accent-green-700 dark:accent-green-400" />{title}</label><FieldError name={name} errors={errors} /></div>;
+  return <div><label className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" name={name} id={`field-${name}`} className="size-4 accent-green-700 dark:accent-green-400" />{title}</label><FieldError name={name} errors={errors} /></div>;
 }
 
 function Disclosure({ label, children }: { label: string; children: React.ReactNode }) {
   return <details className="rounded-[5px] border border-border bg-muted/20">
-    <summary className="flex cursor-pointer list-none items-center px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">{label}</summary>
+    <summary className="flex min-h-11 cursor-pointer list-none items-center px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">{label}</summary>
     <div className="px-3 pb-3">{children}</div>
   </details>;
 }

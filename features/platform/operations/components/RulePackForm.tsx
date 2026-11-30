@@ -57,9 +57,9 @@ export function RulePackForm({ rules, approvalLimitCents }: { rules: Rules; appr
         <label className={labelClass}>Your variance approval limit<input value={limit} onChange={event => setLimit(event.target.value)} inputMode="decimal" className={`${inputClass} font-mono`} />{err('limit')}</label>
       </div>
       <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
-        <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm"><input type="checkbox" checked={medical} onChange={event => setMedical(event.target.checked)} className="size-4 accent-green-700 dark:accent-green-400" />Medical sales</label>
+        <label className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm"><input type="checkbox" checked={medical} onChange={event => setMedical(event.target.checked)} className="size-4 accent-green-700 dark:accent-green-400" />Medical sales</label>
         <fieldset className="space-y-2"><legend className="text-xs font-medium">Payment types</legend>
-          <div className="flex flex-wrap gap-2">{TENDER_TYPES.map(option => <label key={option.value} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[5px] border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" checked={tenders.includes(option.value)} onChange={event => setTenders(current => event.target.checked ? [...current, option.value] : current.filter(type => type !== option.value))} className="size-4 accent-green-700 dark:accent-green-400" />{option.label}</label>)}</div>
+          <div className="flex flex-wrap gap-2">{TENDER_TYPES.map(option => <label key={option.value} className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2 rounded-[5px] border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" checked={tenders.includes(option.value)} onChange={event => setTenders(current => event.target.checked ? [...current, option.value] : current.filter(type => type !== option.value))} className="size-4 accent-green-700 dark:accent-green-400" />{option.label}</label>)}</div>
           {err('tenders')}
         </fieldset>
       </div>
