@@ -342,7 +342,7 @@ export function RefundForm({ saleId, tenders, remainingCents, currencyCode }: { 
   const tender = tenders.find(entry => entry.id === tenderId);
   if (!tenders.length || remainingCents <= 0) return null;
   return <Disclosure label="Refund">
-    <form onSubmit={onSubmit(form => window.confirm(`Refund ${form.get('amount')}?`))} onChange={markDirty} className="space-y-3" aria-label="Refund this sale">
+    <form onSubmit={onSubmit(form => window.confirm(`Refund ${formatMinorUnits(Math.round(Number(form.get('amount')) * 100), currencyCode || 'USD')}?`))} onChange={markDirty} className="space-y-3" aria-label="Refund this sale">
       <input type="hidden" name="idempotencyKey" value={key} /><input type="hidden" name="saleId" value={saleId} />
       <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
         <Select name="originalTenderId" title="Original payment" errors={errors} value={tenderId} onChange={event => setTenderId(event.target.value)}>{tenders.map(entry => <option key={entry.id} value={entry.id}>{entry.typeSnapshot === 'ach' ? 'ACH' : entry.typeSnapshot.charAt(0).toUpperCase() + entry.typeSnapshot.slice(1)} · {formatMinorUnits(entry.amountCents, currencyCode)}</option>)}</Select>
