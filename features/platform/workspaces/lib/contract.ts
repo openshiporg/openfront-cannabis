@@ -14,6 +14,7 @@ const int: Check<number> = (v, p) => typeof v === 'number' && Number.isSafeInteg
 const optInt: Check<number | null> = (v, p) => v == null ? null : int(v, p);
 const count: Check<number> = (v, p) => int(v, p) >= 0 ? v as number : fail(p);
 const bool: Check<boolean> = (v, p) => typeof v === 'boolean' ? v : fail(p);
+const optBool: Check<boolean | null> = (v, p) => v == null ? null : bool(v, p);
 const date: Check<string> = (v, p) => typeof v === 'string' && Number.isFinite(new Date(v).getTime()) ? v : fail(p);
 const optDate: Check<string | null> = (v, p) => v == null ? null : date(v, p);
 const record = (v: unknown, p: string) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : fail(p);
@@ -147,7 +148,7 @@ const sections = {
     recalls: page(obj({ id: str, reference: str, status: str, authorityReference: str, packageUids: arr(str, 50), batchNumbers: arr(str, 50), reason: str, openedAt: date, closedAt: optDate, activeHolds: count })),
   }),
   audit: obj({ ...base, filter: optStr, search: optStr,
-    events: page(obj({ id: str, action: str, resourceType: str, resourceId: str, resourceLabel: optStr, reasonCode: str, correlationId: str, occurredAt: date, actor: nullable(named) })),
+    events: page(obj({ id: str, action: str, resourceType: str, resourceId: str, resourceLabel: optStr, customerAccount: optBool, reasonCode: str, correlationId: str, occurredAt: date, actor: nullable(named) })),
   }),
 };
 

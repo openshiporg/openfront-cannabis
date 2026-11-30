@@ -369,8 +369,11 @@ export default async function cannabisOperationsWorkspace(_root: unknown, args: 
       const rows = await (sudo.query as any)[list].findMany({ where: { id: { in: ids } }, query: `id ${field}` });
       return rows.map((row: any) => [`${list}:${row.id}`, field.includes("{") ? row.package?.packageUid : row[field]] as const);
     }));
+    // A shopper's sign-in is a User too: say "Customer account", not "Staff member", on every row about it (sign-up, reset email).
+    const userIds = [...new Set(events.items.filter(event => event.resourceType === "User").map(event => String(event.resourceId)))];
+    const shoppers = new Set(userIds.length ? (await sudo.query.User.findMany({ where: { id: { in: userIds } }, query: "id customerProfile { id }" })).filter((user: any) => user.customerProfile).map((user: any) => String(user.id)) : []);
     const labels = new Map(labelled.flat().filter(([, label]) => label));
-    return { ...base, filter: resourceType, search: options.search, events: { ...events, items: events.items.map(event => ({ ...event, resourceLabel: labels.get(`${event.resourceType}:${event.resourceId}`) ?? null })) } };
+    return { ...base, filter: resourceType, search: options.search, events: { ...events, items: events.items.map(event => ({ ...event, resourceLabel: labels.get(`${event.resourceType}:${event.resourceId}`) ?? null, customerAccount: event.resourceType === "User" && shoppers.has(String(event.resourceId)) })) } };
   }
 
   // incidents
