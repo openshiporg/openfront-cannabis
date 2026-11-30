@@ -9,6 +9,19 @@ const PERMISSION_LABEL: Array<[string, string]> = [
   ['canManageSales', 'POS'], ['canManageFinance', 'Cash'], ['canManageIntegrations', 'State reporting'], ['canViewReports', 'Reports'],
 ];
 
+// Which credential activities each grant uses (the server checks both: the role's grant and the credential's activity).
+const GRANT_ACTIVITIES: Record<string, string[]> = {
+  canManagePeople: ['authority'], canManageAuthority: ['authority'], canManageCompliance: ['eligibility', 'incident', 'inventory'], canManageInventory: ['inventory'],
+  canManageSales: ['sale', 'eligibility'], canManageFinance: ['cash'], canManageIntegrations: ['state_reporting'], canViewReports: ['state_reporting'],
+};
+
+/** The credential activities this person can actually use with their role; the owner can use every one. */
+function usableActivities(role: Record<string, unknown> | null, allowed: string[]) {
+  if (role?.canManageOnboarding === true) return allowed;
+  const used = new Set(Object.entries(GRANT_ACTIVITIES).filter(([grant]) => role?.[grant] === true).flatMap(([, activities]) => activities));
+  return allowed.filter(activity => used.has(activity));
+}
+
 const STAFF_COLUMNS = 'minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,0.6fr) minmax(0,1fr)';
 const STAFF_HEADERS = [{ label: 'Person' }, { label: 'Role' }, { label: 'Credential' }, { label: 'Can approve', align: 'right' as const }, { label: 'Status' }];
 
@@ -35,7 +48,7 @@ export async function StaffPage({ searchParams }: { searchParams?: SearchParams 
             <span key="l">{credential?.approvalLimitCents ? `up to ${formatMinorUnits(credential.approvalLimitCents, data.currencyCode)}` : 'None'}</span>,
             <StatusText key="s" tone={tone}>{person.status !== 'active' ? sentenceCase(person.status) : credential ? (credential.intervalState === 'current' ? sentenceCase(credential.status) : INTERVAL_LABEL[credential.intervalState] ?? sentenceCase(credential.intervalState)) : 'No credential'}</StatusText>,
           ]}>
-            {credential && credential.allowedActivities.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">Activities: {credential.allowedActivities.map(sentenceCase).join(', ')}</p>}
+            {credential && usableActivities(person.role as Record<string, unknown> | null, credential.allowedActivities).length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">Activities: {usableActivities(person.role as Record<string, unknown> | null, credential.allowedActivities).map(sentenceCase).join(', ')}</p>}
             {data.operating.open && <div className="mt-2 flex flex-wrap items-start gap-2">
               <TemporaryPasswordForm userId={person.id} name={person.name} />
               {person.id !== data.selfId && (person.role as Record<string, unknown> | null)?.canManageOnboarding !== true && <ChangePermissionsForm userId={person.id} name={person.name} current={person.role as Record<string, unknown> | null} />}
