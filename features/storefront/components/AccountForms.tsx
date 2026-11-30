@@ -1,13 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { changeCustomerPassword, requestCustomerPasswordReset, resetCustomerPassword, saveCustomerProfile, signInCustomer, signUpCustomer, type AccountFormState } from '../lib/data/account';
 import { BIRTH_DATE_PATTERN, formatBirthDateInput } from '../lib/birth-date';
 import { useBag } from '../lib/bag';
 
 const label = 'mb-1 block text-[14px] text-cn-ink-2';
-const Problem = ({ state }: { state: AccountFormState }) => state.error ? <p role="alert" className="text-[16px] font-semibold text-cn-warn">{state.error}</p> : null;
+const Problem = ({ state, stale }: { state: AccountFormState; stale?: boolean }) => state.error && !stale ? <p role="alert" className="text-[16px] font-semibold text-cn-warn">{state.error}</p> : null;
+
+/** An error answers the last submit; once the shopper edits the form it no longer applies, so it is hidden until the next submit. */
+function useEdited(state: AccountFormState) {
+  const [editedAfter, setEditedAfter] = useState<AccountFormState | null>(null);
+  return { stale: editedAfter === state, onChange: () => setEditedAfter(state) };
+}
 
 export function SignInForm({ next }: { next?: string }) {
   const [state, action, busy] = useActionState(signInCustomer, {});
@@ -25,14 +31,15 @@ export function SignInForm({ next }: { next?: string }) {
 export function SignUpForm({ next, minimumAge }: { next?: string; minimumAge: number }) {
   const [state, action, busy] = useActionState(signUpCustomer, {});
   const values = state.values ?? {};
-  return <form action={action} className="space-y-4">
+  const edited = useEdited(state);
+  return <form action={action} onChange={edited.onChange} className="space-y-4">
     {next && <input type="hidden" name="next" value={next} />}
     <label className="block"><span className={label}>Full name</span><input name="name" autoComplete="name" required minLength={2} maxLength={120} defaultValue={values.name} className="cn-field" /></label>
     <label className="block"><span className={label}>Email</span><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={values.email} className="cn-field" /></label>
     <label className="block"><span className={label}>Phone</span><input name="phone" type="tel" autoComplete="tel" required maxLength={30} defaultValue={values.phone} className="cn-field" /></label>
     <label className="block"><span className={label}>Date of birth ({minimumAge}+ only)</span><input name="dateOfBirth" type="text" inputMode="numeric" placeholder="MM/DD/YYYY" maxLength={10} pattern={BIRTH_DATE_PATTERN} title="Month/day/year, for example 04/09/1986" autoComplete="bday" required defaultValue={values.dateOfBirth} onChange={event => formatBirthDateInput(event.currentTarget)} className="cn-field" /></label>
     <label className="block"><span className={label}>Password (10 characters or more)</span><input name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} className="cn-field" /></label>
-    <Problem state={state} />
+    <Problem state={state} stale={edited.stale} />
     <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full" disabled={busy}>{busy ? 'Creating your account…' : 'Create account'}</button>
     <p className="flex min-h-11 flex-wrap items-center gap-x-1.5 text-[15px] text-cn-ink-2">Already have one? <Link href={next ? `/account/signin?next=${encodeURIComponent(next)}` : '/account/signin'} className="cn-link inline-flex min-h-11 items-center">Sign in</Link></p>
   </form>;
