@@ -10,7 +10,10 @@ test("local instants honour the premises time zone", () => {
 test("slots start after the lead time and end by closing", () => {
   const now = new Date("2026-11-02T17:00:00.000Z"); // 10:00 in Denver
   const slots = pickupSlots(540, 1320, "America/Denver", now);
-  assert.ok(slots.length > 0 && slots.length <= 24);
+  assert.ok(slots.length > 0 && slots.length <= 144);
+  // Order ahead: every window of today and the next two days is offered, so a later day can be chosen.
+  const days = new Set(slots.map((slot) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver" }).format(new Date(slot.start))));
+  assert.deepEqual([...days], ["2026-11-02", "2026-11-03", "2026-11-04"]);
   assert.ok(new Date(slots[0].start).getTime() >= now.getTime() + 45 * 60_000);
   assert.equal(slots[0].start, "2026-11-02T18:00:00.000Z");
   for (const slot of slots) assert.equal(new Date(slot.end).getTime() - new Date(slot.start).getTime(), 30 * 60_000);

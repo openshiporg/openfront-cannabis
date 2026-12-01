@@ -42,6 +42,15 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
 
   useEffect(() => { getPickupOptions().then(next => { setOptions(next); setMethod(next.card ? 'card' : 'pickup'); }).catch(failure => setLoadError(failure.message)); }, []);
 
+  // "Mountain Time": the store's zone in words, never the raw "America/Denver".
+  const zoneName = useMemo(() => {
+    if (!options?.timezone) return '';
+    try {
+      const name = new Intl.DateTimeFormat('en-US', { timeZone: options.timezone, timeZoneName: 'longGeneric' }).formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value;
+      return name && !/^(GMT|UTC)/.test(name) ? name : '';
+    } catch { return ''; }
+  }, [options]);
+
   const slotGroups = useMemo(() => {
     if (!options) return [];
     const format = (iso: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: options.timezone, ...opts }).format(new Date(iso));
@@ -116,7 +125,7 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
         <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Email</span><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account?.email} readOnly={Boolean(account)} className="cn-field" /></label>
         <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Date of birth ({options?.minimumAge ?? 21}+ only)</span><input name="dateOfBirth" type="text" inputMode="numeric" placeholder="MM/DD/YYYY" maxLength={10} pattern={BIRTH_DATE_PATTERN} title="Month/day/year, for example 04/09/1986" autoComplete="bday" required defaultValue={account ? usDate(account.dateOfBirth) : undefined} onChange={event => formatBirthDateInput(event.currentTarget)} className="cn-field" /></label>
       </div>
-      <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Pickup window</span>
+      <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Pickup window{zoneName ? ` (times in ${zoneName})` : ''}</span>
         <select name="pickupStart" required defaultValue="" className="cn-field">
           <option value="" disabled>{options ? (slotGroups.length ? 'Choose a time' : 'No times available right now') : 'Loading times…'}</option>
           {slotGroups.map(([day, slots]) => <optgroup key={day} label={day}>{slots.map(slot => <option key={slot.start} value={slot.start}>{slot.label}</option>)}</optgroup>)}

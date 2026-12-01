@@ -6,7 +6,8 @@
 export const SLOT_MINUTES = 30;
 const LEAD_MINUTES = 45;
 const DAYS_AHEAD = 2;
-const MAX_SLOTS = 24;
+// Enough for every window of today and the next two days, so a later day can always be chosen.
+const MAX_SLOTS = 144;
 
 function offsetMs(instant: number, timeZone: string) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(instant));
