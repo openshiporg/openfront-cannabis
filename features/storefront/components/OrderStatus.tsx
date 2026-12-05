@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatPrice } from '../lib/format';
 import { publicGraphql } from '../lib/api';
 
@@ -17,7 +17,8 @@ const heading = (text: string) => <h1 className="cn-display mb-6 text-[56px] tex
 export function OrderStatus({ reference }: { reference: string }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState('');
-  const [proof, setProof] = useState('');
+  // The order link's key, kept for Cancel; it is never shown, so it needs no render.
+  const proof = useRef('');
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -26,13 +27,13 @@ export function OrderStatus({ reference }: { reference: string }) {
     const fromUrl = decodeURIComponent(window.location.hash.slice(1));
     const key = fromUrl || window.sessionStorage.getItem(`cn-order-${reference}`) || '';
     // No key: the order still opens for the signed-in shopper it belongs to.
-    if (key) { window.sessionStorage.setItem(`cn-order-${reference}`, key); setProof(key); }
+    if (key) { window.sessionStorage.setItem(`cn-order-${reference}`, key); proof.current = key; }
     publicGraphql<{ cannabisPickupOrder: Order }>('query($r:String!,$p:String!){ cannabisPickupOrder(reference:$r, proof:$p) }', { r: reference, p: key }).then(data => { setOrder(data.cannabisPickupOrder); window.scrollTo(0, 0); }).catch(failure => { setError(key ? failure.message : 'Sign in to see this order, or open it from the link in your confirmation email.'); setLocked(!key); window.scrollTo(0, 0); });
   }, [reference]);
 
   const cancel = async () => {
     setBusy(true); setError('');
-    try { await publicGraphql('mutation($r:String!,$p:String!){ cancelCannabisPickupOrder(reference:$r, proof:$p) }', { r: reference, p: proof }); setOrder(current => current && { ...current, status: 'cancelled' }); }
+    try { await publicGraphql('mutation($r:String!,$p:String!){ cancelCannabisPickupOrder(reference:$r, proof:$p) }', { r: reference, p: proof.current }); setOrder(current => current && { ...current, status: 'cancelled' }); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not cancel.'); }
     setBusy(false); setAsking(false);
   };
