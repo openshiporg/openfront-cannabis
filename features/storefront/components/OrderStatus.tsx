@@ -14,7 +14,7 @@ const HEADING: Record<string, string> = { cancelled: 'Order cancelled', expired:
 const heading = (text: string) => <h1 className="cn-display mb-6 text-[56px] text-cn-ink sm:text-[88px]">{text}</h1>;
 
 /** The confirmation page. The order is private to whoever placed it: the key travels in the URL fragment. */
-export function OrderStatus({ reference }: { reference: string }) {
+export function OrderStatus({ reference, store }: { reference: string; store?: { name: string; address: string[]; directions: string | null } }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState('');
   // The order link's key, kept for Cancel; it is never shown, so it needs no render.
@@ -49,6 +49,10 @@ export function OrderStatus({ reference }: { reference: string }) {
     <p className="text-[17px] text-cn-ink-2">{STATE[order.status] ?? 'Your order is being handled.'}</p>
     <p className="cn-display cn-num text-[44px] text-cn-ink" data-testid="order-reference">{order.reference}</p>
     {!closed && order.pickupStart && <p className="text-[18px] text-cn-ink">Pickup {when(order.pickupStart, { weekday: 'long', month: 'short', day: 'numeric' })}, {when(order.pickupStart, { hour: 'numeric', minute: '2-digit' })} – {when(order.pickupEnd, { hour: 'numeric', minute: '2-digit' })}</p>}
+    {!closed && store && store.address.length > 0 && <p className="text-[17px] text-cn-ink-2">
+      <span className="text-cn-ink">{store.name}</span>, {store.address.join(', ')}
+      {store.directions && <>{' · '}<a href={store.directions} target="_blank" rel="noreferrer" className="cn-link inline-flex min-h-11 items-center">Directions</a></>}
+    </p>}
     {!closed && <p className="border-l-2 border-cn-ink pl-4 text-[17px] text-cn-ink">Bring a valid government-issued photo ID. We check it before handing over your order.</p>}
     <ul className="border-t border-cn-line">{order.lines.map(line => <li key={line.title} className="flex justify-between gap-4 border-b border-cn-line py-3"><span>{line.units} × {line.title}</span><span className="cn-num">{money(line.totalCents)}</span></li>)}</ul>
     <dl className="space-y-1 text-[16px]">
