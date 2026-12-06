@@ -20,7 +20,7 @@ export async function ProductPage({ params }: { params: Promise<{ id: string }> 
   const channels = channelLabel(product);
   const formHref = `/?form=${encodeURIComponent(formKey(product.form))}#menu`;
 
-  return <StorefrontShell settings={settings} forms={menuForms(catalog)} current="menu">
+  return <StorefrontShell settings={settings} forms={menuForms(catalog)} current="menu" bagBar={{ currencyCode: menu.currencyCode }}>
     <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 sm:pt-8" style={{ '--chapter': chapterInk(product.form) } as CSSProperties}>
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[15px] text-cn-ink-2">
         <Link href="/#menu" className="inline-flex min-h-11 items-center gap-1.5 hover:text-cn-ink"><ArrowLeft className="size-4" aria-hidden="true" />Menu</Link>

@@ -90,7 +90,7 @@ export default async function MenuPage({ searchParams }: { searchParams?: Search
     ...(tenders.length ? [['Payment', settings.visit?.cardOnline ? `${tenders.join(' · ')} · card online or at pickup` : `${tenders.join(' · ')} · paid at pickup`] as [string, string]] : []),
   ];
 
-  return <StorefrontShell settings={settings} forms={forms} current="menu">
+  return <StorefrontShell settings={settings} forms={forms} current="menu" bagBar={{ currencyCode: menu.currencyCode }}>
     <section aria-labelledby="cn-cover-title" className="mx-auto grid max-w-[1440px] lg:min-h-[calc(100svh-var(--cn-header)-30px)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <figure className="relative flex min-w-0 flex-col bg-cn-bg lg:min-h-0">
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-cn-raise sm:aspect-[4/3] lg:absolute lg:inset-0 lg:aspect-auto">

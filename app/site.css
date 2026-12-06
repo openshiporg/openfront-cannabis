@@ -303,6 +303,32 @@ body {
     .cn-entry:hover .cn-entry-name { text-decoration-color: var(--chapter); }
   }
 
+  /* Add one from the menu row: a 44px square; once the item is in the bag it fills with bone and shows the count. */
+  .cn-add {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    border: 1px solid rgb(236 232 220 / 0.28);
+    color: #ece8dc;
+    transition: background-color 160ms var(--cn-ease), border-color 160ms var(--cn-ease), color 160ms var(--cn-ease), transform 140ms var(--cn-ease);
+  }
+  .cn-add:active { transform: scale(0.94); }
+  .cn-add[data-in-bag] { background: #ece8dc; border-color: #ece8dc; color: #10120e; }
+  .cn-add:disabled { opacity: 0.4; }
+  @media (hover: hover) and (pointer: fine) {
+    .cn-add:hover:not(:disabled) { border-color: var(--chapter, #ece8dc); background: rgb(236 232 220 / 0.06); }
+    .cn-add[data-in-bag]:hover:not(:disabled) { background: #fff; border-color: #fff; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cn-bagbar { animation: cn-bagbar-in 260ms var(--cn-ease); }
+    .cn-add-count { animation: cn-add-pop 220ms var(--cn-ease); }
+  }
+  @keyframes cn-add-pop { from { transform: scale(0.6); opacity: 0; } }
+  @keyframes cn-bagbar-in { from { transform: translateY(100%); } to { transform: none; } }
+
   .cn-field {
     height: 48px;
     width: 100%;

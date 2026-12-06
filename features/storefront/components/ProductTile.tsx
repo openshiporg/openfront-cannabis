@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { formatPrice } from '../lib/format';
 import { chapterInk } from '../lib/chapters';
+import { QuickAdd } from './QuickAdd';
 
 export type TileProduct = {
   id: string; name: string; form: string; priceCents?: number; imageUrl?: string | null; description?: string | null;
@@ -22,8 +23,9 @@ export const channelLabel = (product: TileProduct) => [product.adultUseEligible 
 /** One catalog entry: name and price on one baseline, a spec line, the description's first lines. */
 export function CatalogEntry({ product, currencyCode, showChannel = true }: { product: TileProduct; currencyCode?: string | null; showChannel?: boolean }) {
   const channel = showChannel ? channelLabel(product) : '';
-  return <Link href={`/menu/${encodeURIComponent(product.id)}`} style={{ '--chapter': chapterInk(product.form) } as CSSProperties}
-    className="cn-entry group flex min-w-0 gap-4 py-4 transition-transform duration-150 active:scale-[0.995] sm:py-5">
+  // The row is the link to the item; the add button sits beside it, never inside it.
+  return <div style={{ '--chapter': chapterInk(product.form) } as CSSProperties} className="cn-entry flex min-w-0 items-start gap-3 sm:gap-4">
+  <Link href={`/menu/${encodeURIComponent(product.id)}`} className="group flex min-w-0 flex-1 gap-4 py-4 transition-transform duration-150 active:scale-[0.995] sm:py-5">
     {product.imageUrl && <span className="block size-[72px] shrink-0 overflow-hidden rounded-[3px] bg-cn-raise sm:size-[88px]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={product.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
@@ -40,7 +42,9 @@ export function CatalogEntry({ product, currencyCode, showChannel = true }: { pr
       </span>
       {product.description && <span className="mt-1.5 line-clamp-2 block max-w-[60ch] text-[15px] [text-wrap:pretty] leading-[22px] text-cn-ink-3">{product.description}</span>}
     </span>
-  </Link>;
+  </Link>
+  {product.priceCents != null && <span className="shrink-0 pt-3 sm:pt-4"><QuickAdd product={{ id: product.id, name: product.name, priceCents: product.priceCents }} /></span>}
+  </div>;
 }
 
 /** The item's plate: its photo when there is one, otherwise its chapter's ink with the item's record printed on it. */

@@ -8,6 +8,7 @@ import { storeBrand } from '../lib/brand';
 import { chapterInk } from '../lib/chapters';
 import { addressLines, ageRule, ageStripLabel, directionsHref, openState, tenderLabels } from '../lib/visit';
 import { AgeGate } from './AgeGate';
+import { BagBar } from './QuickAdd';
 import { BagLink } from './BagLink';
 import { PhoneMenu } from './PhoneMenu';
 import { getCustomerAccount } from '../lib/data/account';
@@ -33,7 +34,7 @@ export function coverPhoto(settings: PublicStorefrontSettingsResult) {
 }
 
 /** Public frame: age gate, age and open-state strip, header, phone menu, and the catalog colophon. */
-export async function StorefrontShell({ settings, forms = [], current, children }: { settings: PublicStorefrontSettingsResult; forms?: ShellForm[]; current?: 'menu' | 'visit' | 'account'; children: ReactNode }) {
+export async function StorefrontShell({ settings, forms = [], current, bagBar, children }: { settings: PublicStorefrontSettingsResult; forms?: ShellForm[]; current?: 'menu' | 'visit' | 'account'; /** Pin the bag to the bottom of this page (menu and item pages). */ bagBar?: { currencyCode?: string | null }; children: ReactNode }) {
   const confirmed = (await cookies()).get(AGE_COOKIE)?.value === '1';
   const account = await getCustomerAccount();
   const accountHref = account ? '/account' : '/account/signin';
@@ -128,5 +129,6 @@ export async function StorefrontShell({ settings, forms = [], current, children 
         <span className="cn-num inline-flex min-h-11 items-center">© {new Date().getFullYear()}</span>
       </div>
     </footer>
+    {bagBar && <BagBar currencyCode={bagBar.currencyCode} />}
   </div>;
 }

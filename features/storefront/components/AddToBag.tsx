@@ -1,10 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { useBag } from '../lib/bag';
 
-/** Add to bag on a product page; once added the shopper can go straight to checkout. */
+/** Add to bag on a product page; the bag bar pinned to the bottom of the page then leads to checkout. */
 export function AddToBag({ product, cardOnline = false }: { product: { id: string; name: string; priceCents: number }; cardOnline?: boolean }) {
   const bag = useBag();
   const [units, setUnits] = useState(1);
@@ -17,7 +16,6 @@ export function AddToBag({ product, cardOnline = false }: { product: { id: strin
         <button type="button" aria-label="More" onClick={() => setUnits(value => Math.min(20, value + 1))} className="size-12 text-[20px]">+</button>
       </div>
       <button type="button" data-tone="ink" className="cn-btn min-h-12" onClick={() => { bag.add(product, units); setAdded(true); }}>{added ? 'Added to bag' : 'Add to bag'}</button>
-      {bag.count > 0 && <Link href="/bag" className="cn-btn min-h-12">Order for pickup · {bag.count}</Link>}
     </div>
     <p className="text-[14px] text-cn-ink-3">{cardOnline ? 'Reserve now, pay by card or at the counter.' : 'Reserve now, pay at the counter.'} Bring a valid ID to pick up.</p>
   </div>;
