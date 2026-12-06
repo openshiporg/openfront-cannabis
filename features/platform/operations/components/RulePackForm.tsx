@@ -9,7 +9,7 @@ import { buildDiscounts, buildLimits, buildTaxes, discountsToRows, emptyLimit, e
 import { CommandStatus, useCommand } from './useCommand';
 
 type Rules = {
-  version: string; adultMinimumAge: number; medicalMinimumAge: number; medicalEnabled: boolean; operatingStartMinute: number; operatingEndMinute: number;
+  version: string; adultMinimumAge: number; medicalMinimumAge: number; medicalEnabled: boolean; pickupEnabled: boolean; operatingStartMinute: number; operatingEndMinute: number;
   purchaseLimits: Array<Record<string, unknown>>; taxRules: Array<Record<string, unknown>>; discountRules?: Array<Record<string, unknown>>; allowedTenderTypes: string[];
 };
 
@@ -27,6 +27,7 @@ export function RulePackForm({ rules, approvalLimitCents }: { rules: Rules; appr
   const [limit, setLimit] = useState((approvalLimitCents / 100).toFixed(2));
   const [tenders, setTenders] = useState<string[]>(rules.allowedTenderTypes);
   const [medical, setMedical] = useState(rules.medicalEnabled);
+  const [pickup, setPickup] = useState(rules.pickupEnabled);
 
   function prepare(formData: FormData) {
     const found: RuleErrors = {};
@@ -41,7 +42,7 @@ export function RulePackForm({ rules, approvalLimitCents }: { rules: Rules; appr
     if (!tenders.length) found.tenders = 'Choose at least one payment type';
     setErrors(found);
     if (Object.keys(found).length) return false;
-    formData.set('payload', JSON.stringify({ purchaseLimits, taxRules, discountRules, operatingStartMinute, operatingEndMinute, adultMinimumAge, medicalMinimumAge, ownerApprovalLimitCents: Math.round(micro! / 10_000), allowedTenderTypes: tenders, medicalEnabled: medical }));
+    formData.set('payload', JSON.stringify({ purchaseLimits, taxRules, discountRules, operatingStartMinute, operatingEndMinute, adultMinimumAge, medicalMinimumAge, ownerApprovalLimitCents: Math.round(micro! / 10_000), allowedTenderTypes: tenders, medicalEnabled: medical, pickupEnabled: pickup }));
   }
 
   const err = (name: string) => errors[name] ? <span className="mt-1 block font-normal text-destructive">{errors[name]}</span> : null;
@@ -57,7 +58,10 @@ export function RulePackForm({ rules, approvalLimitCents }: { rules: Rules; appr
         <label className={labelClass}>Your variance approval limit<input value={limit} onChange={event => setLimit(event.target.value)} inputMode="decimal" className={`${inputClass} font-mono`} />{err('limit')}</label>
       </div>
       <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
-        <label className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm"><input type="checkbox" checked={medical} onChange={event => setMedical(event.target.checked)} className="size-4 accent-green-700 dark:accent-green-400" />Medical sales</label>
+        <div className="flex flex-wrap gap-2">
+          <label className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm"><input type="checkbox" checked={medical} onChange={event => setMedical(event.target.checked)} className="size-4 accent-green-700 dark:accent-green-400" />Medical sales</label>
+          <label className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2.5 rounded-[5px] border bg-background px-3 text-sm"><input type="checkbox" name="pickupEnabled" checked={pickup} onChange={event => setPickup(event.target.checked)} className="size-4 accent-green-700 dark:accent-green-400" />Online orders for pickup</label>
+        </div>
         <fieldset className="space-y-2"><legend className="text-xs font-medium">Payment types</legend>
           <div className="flex flex-wrap gap-2">{TENDER_TYPES.map(option => <label key={option.value} className="flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2 rounded-[5px] border bg-background px-3 text-sm has-[:checked]:border-foreground/30 has-[:checked]:bg-muted/60"><input type="checkbox" checked={tenders.includes(option.value)} onChange={event => setTenders(current => event.target.checked ? [...current, option.value] : current.filter(type => type !== option.value))} className="size-4 accent-green-700 dark:accent-green-400" />{option.label}</label>)}</div>
           {err('tenders')}

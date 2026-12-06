@@ -39,7 +39,7 @@
     "outagePolicy": "Stop regulated sales while the point of sale or the traceability system is down, and record the outage as an incident.",
     "privacyPolicy": "ID is checked at the counter. We keep only what state rules require, and never sell customer details.",
     "retentionPolicy": "Sales, inventory, cash and incident records are kept for at least three years.",
-    "pickupEnabled": false,
+    "pickupEnabled": true,
     "tenders": ["cash", "debit"],
     "tenderReference": "In-store debit terminal agreement",
     "traceabilityProviderCode": "metrc",

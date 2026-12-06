@@ -189,7 +189,7 @@ export default async function cannabisOperationsWorkspace(_root: unknown, args: 
       premises: { name: premisesRow?.name ?? null, line1: addressText("line1"), city: addressText("city"), region: addressText("region"), postalCode: addressText("postalCode"), country: addressText("country"), phone: addressText("phone") },
       rules: rulePack ? {
         id: rulePack.id, version: rulePack.version, effectiveAt: new Date(rulePack.effectiveAt).toISOString(), expiresAt: new Date(rulePack.expiresAt).toISOString(),
-        adultMinimumAge: rulePack.adultMinimumAge, medicalMinimumAge: rulePack.medicalMinimumAge, medicalEnabled: rulePack.medicalEnabled === true,
+        adultMinimumAge: rulePack.adultMinimumAge, medicalMinimumAge: rulePack.medicalMinimumAge, medicalEnabled: rulePack.medicalEnabled === true, pickupEnabled: rulePack.pickupEnabled === true,
         operatingStartMinute: rulePack.operatingStartMinute, operatingEndMinute: rulePack.operatingEndMinute,
         purchaseLimits: Array.isArray(rulePack.purchaseLimits) ? rulePack.purchaseLimits.slice(0, 50) : [], taxRules: Array.isArray(rulePack.taxRules) ? rulePack.taxRules.slice(0, 50) : [],
         discountRuleCount: Array.isArray(rulePack.discountRules) ? rulePack.discountRules.length : 0,

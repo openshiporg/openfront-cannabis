@@ -72,7 +72,7 @@ const sections = {
     self: obj({ credentialId: optStr, isOwner: bool, approvalLimitCents: int }),
     ruleVersions: arr(obj({ id: str, version: str, status: str, effectiveAt: date, expiresAt: date, approvedAt: optDate, approvedBy: nullable(named) }), 20),
     premises: obj({ name: optStr, line1: optStr, city: optStr, region: optStr, postalCode: optStr, country: optStr, phone: optStr }),
-    rules: nullable(obj({ id: str, version: str, effectiveAt: date, expiresAt: date, adultMinimumAge: int, medicalMinimumAge: int, medicalEnabled: bool, operatingStartMinute: int, operatingEndMinute: int,
+    rules: nullable(obj({ id: str, version: str, effectiveAt: date, expiresAt: date, adultMinimumAge: int, medicalMinimumAge: int, medicalEnabled: bool, pickupEnabled: bool, operatingStartMinute: int, operatingEndMinute: int,
       purchaseLimits: arr(json, 50), taxRules: arr(json, 50), discountRuleCount: count, discountRules: arr(json, 50), allowedTenderTypes: arr(str, 10) })),
     licenses: page(obj({ ...interval, licenseNumber: str, licenseType: str, regulatorName: str })),
     credentials: page(obj({ ...interval, credentialType: str, approvalLimitCents: optInt, user: nullable(obj({ id: str, name: str })) })),

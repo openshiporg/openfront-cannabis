@@ -207,6 +207,7 @@ export async function AuthorityWorkspacePage({ searchParams }: { searchParams?: 
                 ['Validity', `${formatWhen(rules.effectiveAt, data.timezone)} – ${formatWhen(rules.expiresAt, data.timezone)}`],
                 ['Hours', <span key="h" className="tabular-nums">{minuteLabel(rules.operatingStartMinute)}–{minuteLabel(rules.operatingEndMinute)}</span>],
                 ['Minimum age', <>Adult-use {rules.adultMinimumAge}{rules.medicalEnabled ? <> · medical {rules.medicalMinimumAge}</> : ' · medical sales off'}</>],
+                ['Online orders', rules.pickupEnabled ? 'Order ahead for pickup is on' : 'Off. Customers can’t order ahead; turn it on under Amend sales rules.'],
                 ['Purchase limits', rules.purchaseLimits.length ? rules.purchaseLimits.map((rule, index) => <span key={index} className="block">{describeLimit(rule)}</span>) : 'None'],
                 ['Tax rules', rules.taxRules.length ? rules.taxRules.map((rule, index) => <span key={index} className="block">{describeTax(rule)}</span>) : 'None'],
                 ['Discounts', rules.discountRules.length ? rules.discountRules.map((rule, index) => <span key={index} className="block">{describeDiscount(rule, data.currencyCode, data.timezone)}</span>) : 'None'],
