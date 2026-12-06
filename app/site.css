@@ -303,6 +303,20 @@ body {
     .cn-entry:hover .cn-entry-name { text-decoration-color: var(--chapter); }
   }
 
+  /* A pickup time: a 44px chip; the chosen one fills with bone. */
+  .cn-slot {
+    min-height: 44px;
+    border-radius: 4px;
+    border: 1px solid rgb(236 232 220 / 0.22);
+    padding: 0 8px;
+    font-size: 15px;
+    color: #ece8dc;
+    white-space: nowrap;
+    transition: background-color 160ms var(--cn-ease), border-color 160ms var(--cn-ease), color 160ms var(--cn-ease);
+  }
+  .cn-slot[data-on] { background: #ece8dc; border-color: #ece8dc; color: #10120e; font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) { .cn-slot:hover:not([data-on]) { border-color: rgb(236 232 220 / 0.6); } }
+
   /* Add one from the menu row: a 44px square; once the item is in the bag it fills with bone and shows the count. */
   .cn-add {
     display: inline-flex;

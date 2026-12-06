@@ -62,12 +62,21 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
     return [...groups.entries()];
   }, [options]);
 
+  // The soonest window is chosen for the shopper; they change it only if they want a later one.
+  const [chosen, setPickup] = useState('');
+  const [day, setDay] = useState<number | null>(null);
+  const allSlots = slotGroups.flatMap(([, slots]) => slots);
+  const pickup = allSlots.some(slot => slot.start === chosen) ? chosen : allSlots[0]?.start ?? '';
+  const dayIndex = day != null && day < slotGroups.length ? day : Math.max(0, slotGroups.findIndex(([, slots]) => slots.some(slot => slot.start === pickup)));
+  const todayLabel = options ? new Intl.DateTimeFormat('en-US', { timeZone: options.timezone, weekday: 'long', month: 'short', day: 'numeric' }).format(new Date()) : '';
+
   if (notice) return <div className="space-y-4" role="status"><p className="cn-name text-[26px] text-cn-ink">{notice.text}</p><p className="text-[17px] text-cn-ink-2">Order reference <span className="cn-num font-semibold text-cn-ink" data-testid="order-reference">{notice.reference}</span></p><Link href={notice.href} className="cn-btn">View your order</Link></div>;
   if (bag.ready && bag.items.length === 0) return <div className="space-y-4"><p className="cn-name text-[26px] text-cn-ink">Your bag is empty</p><Link href="/#menu" data-tone="ink" className="cn-btn">See the menu</Link></div>;
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || !options) return;
+    if (!pickup) { setError('No pickup times are available right now.'); return; }
     setError(''); setBusy(true);
     const form = new FormData(event.currentTarget);
     try {
@@ -125,12 +134,18 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
         <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Email</span><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account?.email} readOnly={Boolean(account)} className="cn-field" /></label>
         <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Date of birth ({options?.minimumAge ?? 21}+ only)</span><input name="dateOfBirth" type="text" inputMode="numeric" placeholder="MM/DD/YYYY" maxLength={10} pattern={BIRTH_DATE_PATTERN} title="Month/day/year, for example 04/09/1986" autoComplete="bday" required defaultValue={account ? usDate(account.dateOfBirth) : undefined} onChange={event => formatBirthDateInput(event.currentTarget)} className="cn-field" /></label>
       </div>
-      <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Pickup window{zoneName ? ` (times in ${zoneName})` : ''}</span>
-        <select name="pickupStart" required defaultValue="" className="cn-field">
-          <option value="" disabled>{options ? (slotGroups.length ? 'Choose a time' : 'No times available right now') : 'Loading times…'}</option>
-          {slotGroups.map(([day, slots]) => <optgroup key={day} label={day}>{slots.map(slot => <option key={slot.start} value={slot.start}>{slot.label}</option>)}</optgroup>)}
-        </select>
-      </label>
+      <fieldset className="min-w-0">
+        <legend className="cn-name mb-2 text-[18px] text-cn-ink">Pickup window{zoneName ? <span className="ml-2 text-[14px] font-normal text-cn-ink-3 [font-family:var(--font-cn-sans)]">times in {zoneName}</span> : null}</legend>
+        <input type="hidden" name="pickupStart" value={pickup} />
+        {!options ? <p className="text-[15px] text-cn-ink-3">Loading times…</p> : !slotGroups.length ? <p role="status" className="text-[16px] text-cn-ink">No times available right now</p> : <>
+          {slotGroups.length > 1 && <div role="tablist" aria-label="Pickup day" className="cn-scroll -mx-4 flex gap-5 overflow-x-auto border-b border-cn-line px-4 sm:mx-0 sm:px-0">
+            {slotGroups.map(([day], index) => <button key={day} type="button" role="tab" aria-selected={index === dayIndex} aria-current={index === dayIndex ? 'true' : undefined} onClick={() => setDay(index)} className="cn-tab min-h-11">{index === 0 && day === todayLabel ? 'Today' : day}</button>)}
+          </div>}
+          <div role="radiogroup" aria-label="Pickup time" className="mt-3 grid max-h-[232px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+            {slotGroups[dayIndex][1].map(slot => <button key={slot.start} type="button" role="radio" aria-checked={pickup === slot.start} data-on={pickup === slot.start || undefined} onClick={() => setPickup(slot.start)} className="cn-slot cn-num">{slot.label}</button>)}
+          </div>
+        </>}
+      </fieldset>
       <fieldset className="space-y-2">
         <legend className="cn-name mb-2 text-[18px] text-cn-ink">Payment</legend>
         {card && <label className="flex min-h-12 items-center gap-3"><input type="radio" name="method" className="cn-check" checked={method === 'card'} onChange={() => setMethod('card')} />Card · authorized now, charged when you pick up</label>}
