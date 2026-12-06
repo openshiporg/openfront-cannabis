@@ -7,6 +7,8 @@ import { chapterId, chapterInk } from '../lib/chapters';
 import { CatalogEntry, type TileProduct } from '../components/ProductTile';
 import { ChapterRail } from '../components/ChapterRail';
 import { coverPhoto, StorefrontShell, storeName, type ShellForm } from '../components/StorefrontShell';
+import { getBaseUrl } from '@/features/dashboard/lib/getBaseUrl';
+import { jsonLdText, storeJsonLd } from '../lib/seo';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -83,6 +85,7 @@ export default async function MenuPage({ searchParams }: { searchParams?: Search
   const tenders = tenderLabels(settings.visit);
   const ages = ageRule(settings.visit);
   const showChannel = hasMedical && hasAdult;
+  const store = storeJsonLd(await getBaseUrl(), settings, coverPhoto(settings).src);
   const facts: Array<[string, string]> = [
     ...(address.length ? [['Address', address.join(', ')] as [string, string]] : []),
     ...(open ? [['Hours', `Daily ${open.hours}`] as [string, string]] : []),
@@ -91,6 +94,7 @@ export default async function MenuPage({ searchParams }: { searchParams?: Search
   ];
 
   return <StorefrontShell settings={settings} forms={forms} current="menu" bagBar={{ currencyCode: menu.currencyCode }}>
+    {store && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(store) }} />}
     <section aria-labelledby="cn-cover-title" className="mx-auto grid max-w-[1440px] lg:min-h-[calc(100svh-var(--cn-header)-30px)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <figure className="relative flex min-w-0 flex-col bg-cn-bg lg:min-h-0">
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-cn-raise sm:aspect-[4/3] lg:absolute lg:inset-0 lg:aspect-auto">

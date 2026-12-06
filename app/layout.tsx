@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Albert_Sans, Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import "./site.css";
 import { getPublicCannabisStorefrontSettings } from "@/features/storefront/lib/data/menu";
+import { getBaseUrl } from "@/features/dashboard/lib/getBaseUrl";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +29,9 @@ const albertSans = Albert_Sans({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPublicCannabisStorefrontSettings();
+  const base = await getBaseUrl();
   return {
+    metadataBase: new URL(base),
     title: settings.businessName ? `${settings.businessName} · Menu` : "Dispensary menu",
     description: settings.description || settings.tagline || "Dispensary menu.",
   };

@@ -9,6 +9,8 @@ import { CatalogEntry, ProductPlate, channelLabel, potencyFacts } from '../compo
 import { StorefrontShell } from '../components/StorefrontShell';
 import { AddToBag } from '../components/AddToBag';
 import { menuForms, menuItems } from './MenuPage';
+import { getBaseUrl } from '@/features/dashboard/lib/getBaseUrl';
+import { jsonLdText, productJsonLd } from '../lib/seo';
 
 export async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,9 +20,12 @@ export async function ProductPage({ params }: { params: Promise<{ id: string }> 
   if (!product) notFound();
   const related = catalog.filter(item => item.id !== product.id && formKey(item.form) === formKey(product.form)).slice(0, 6);
   const channels = channelLabel(product);
+  const source = menu.products.find(item => item.id === product.id);
+  const base = await getBaseUrl();
   const formHref = `/?form=${encodeURIComponent(formKey(product.form))}#menu`;
 
   return <StorefrontShell settings={settings} forms={menuForms(catalog)} current="menu" bagBar={{ currencyCode: menu.currencyCode }}>
+    {source && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(productJsonLd(base, source, menu.currencyCode, settings.businessName)) }} />}
     <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 sm:pt-8" style={{ '--chapter': chapterInk(product.form) } as CSSProperties}>
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[15px] text-cn-ink-2">
         <Link href="/#menu" className="inline-flex min-h-11 items-center gap-1.5 hover:text-cn-ink"><ArrowLeft className="size-4" aria-hidden="true" />Menu</Link>
