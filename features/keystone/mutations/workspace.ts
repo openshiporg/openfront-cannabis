@@ -165,6 +165,12 @@ export default async function cannabisOperationsWorkspace(_root: unknown, args: 
       const overdue = await sudo.query.ComplianceIncident.count({ where: { ...scope, status: { in: UNRESOLVED_INCIDENT as any }, notificationDueAt: { lte: now } } });
       result.incidents = { open: open.items.map(incident => ({ ...incident, notificationState: notificationState(incident as any, nowMs) })), openTotal: open.total, overdueTotal: overdue };
     }
+    // Online pickup orders waiting on staff, so the first page says so and not only the POS.
+    if (role?.canManageSales === true) {
+      const waiting = (statuses: string[]) => sudo.query.Cart.count({ where: { ...scope, source: { equals: "pickup" }, status: { in: statuses } } as any });
+      const [toPrepare, ready] = await Promise.all([waiting(["reserved", "picking"]), waiting(["staged", "final_verification"])]);
+      result.pickup = { toPrepare, ready };
+    }
     if (role?.canManageAuthority === true) result.authorityAccess = true;
     return result;
   }

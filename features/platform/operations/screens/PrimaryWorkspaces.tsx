@@ -73,8 +73,12 @@ function Split({ children, side = '22rem' }: { children: React.ReactNode; side?:
 export async function ControlRoomPage({ searchParams }: { searchParams?: SearchParams }) {
   const params = await readParams(searchParams);
   return frame('overview', '/dashboard/platform', 'Control room', params, data => {
-    // What needs a person now, most urgent first: regulator deadlines, then stock that can't be sold.
+    // What needs a person now: customers waiting on an order, regulator deadlines, then stock that can't be sold.
     const queue: Array<{ label: string; count: number; tone: DotTone; href: string; action: string }> = [
+      ...(data.pickup ? [
+        { label: 'Pickup orders to prepare', count: data.pickup.toPrepare, tone: 'warn' as const, href: '/dashboard/platform/pos', action: 'Prepare' },
+        { label: 'Pickup orders ready for the customer', count: data.pickup.ready, tone: 'info' as const, href: '/dashboard/platform/pos', action: 'Hand over' },
+      ] : []),
       ...(data.incidents ? [
         { label: 'Regulator notifications overdue', count: data.incidents.overdueTotal, tone: 'danger' as const, href: '/dashboard/platform/incidents', action: 'Notify' },
         { label: 'Open incidents', count: data.incidents.openTotal, tone: 'warn' as const, href: '/dashboard/platform/incidents', action: 'Review' },
