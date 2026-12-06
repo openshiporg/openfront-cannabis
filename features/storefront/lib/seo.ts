@@ -35,7 +35,7 @@ export function productJsonLd(base: string, product: Product, currencyCode: stri
   return {
     '@context': 'https://schema.org', '@type': 'Product', name: product.name, category: product.form, url: `${base}/menu/${product.id}`,
     ...(product.description ? { description: product.description } : {}),
-    ...(product.imageUrl ? { image: absolute(base, product.imageUrl) } : {}),
+    ...(product.imageUrl ? { image: `${base}/menu/${product.id}/photo` } : {}),
     ...(product.priceCents != null && currencyCode ? { offers: { '@type': 'Offer', price: (product.priceCents / 100).toFixed(2), priceCurrency: currencyCode, availability: 'https://schema.org/InStock', availableDeliveryMethod: 'https://schema.org/OnSitePickup', url: `${base}/menu/${product.id}`, ...(storeName ? { seller: { '@type': 'Store', '@id': `${base}/#store`, name: storeName } } : {}) } } : {}),
   };
 }

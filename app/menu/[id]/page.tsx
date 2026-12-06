@@ -14,5 +14,5 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) return { title: 'Not on the menu', robots: { index: false } };
   const store = settings.businessName;
   return pageMetadata({ base, path: `/menu/${product.id}`, title: store ? `${product.name} · ${store}` : product.name,
-    description: [`${product.form} · ${formatPrice(product.priceCents, menu.currencyCode)}`, product.description].filter(Boolean).join(' · '), image: product.imageUrl });
+    description: [`${product.form} · ${formatPrice(product.priceCents, menu.currencyCode)}`, product.description].filter(Boolean).join(' · '), image: product.imageUrl ? `/menu/${product.id}/photo` : null });
 }

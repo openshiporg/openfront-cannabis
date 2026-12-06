@@ -85,7 +85,7 @@ export default async function MenuPage({ searchParams }: { searchParams?: Search
   const tenders = tenderLabels(settings.visit);
   const ages = ageRule(settings.visit);
   const showChannel = hasMedical && hasAdult;
-  const store = storeJsonLd(await getBaseUrl(), settings, coverPhoto(settings).src);
+  const store = storeJsonLd(await getBaseUrl(), settings, '/cover-photo');
   const facts: Array<[string, string]> = [
     ...(address.length ? [['Address', address.join(', ')] as [string, string]] : []),
     ...(open ? [['Hours', `Daily ${open.hours}`] as [string, string]] : []),
