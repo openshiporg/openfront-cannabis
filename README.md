@@ -14,6 +14,8 @@ Openfront Cannabis is a self-hostable dispensary menu and operator application. 
 |---|---|
 | **Storefront** | [cannabis.openship.org](https://cannabis.openship.org) |
 | **Dashboard** | [cannabis.openship.org/dashboard](https://cannabis.openship.org/dashboard) |
+| **User** | `cannabis@openship.org` |
+| **Password** | `6I4UZxWxzyeKJtxPxL5H38AX` |
 
 [Learn more →](https://openship.org/products/openfront-cannabis)
 
