@@ -1,4 +1,4 @@
-![openfront-cannabis](.github/logo.svg)
+![openfront-cannabis](https://github.com/user-attachments/assets/85960f44-8971-4857-9400-1d6d78adec0b)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fopenshiporg%2Fopenfront-cannabis&env=DATABASE_URL%2CSESSION_SECRET%2CS3_BUCKET_NAME%2CS3_REGION%2CS3_ACCESS_KEY_ID%2CS3_SECRET_ACCESS_KEY)
 
