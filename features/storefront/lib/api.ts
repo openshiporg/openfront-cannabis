@@ -15,6 +15,7 @@ export async function publicGraphql<T>(query: string, variables: Record<string, 
 
 export type PickupOptions = {
   pickupEnabled: boolean; minimumAge: number; currencyCode: string; timezone: string; payAtPickup: boolean;
+  pickupHours?: { opensMinute: number; closesMinute: number } | null;
   slots: Array<{ start: string; end: string }>;
   card: { provider: 'authorizenet'; apiLoginId: string; clientKey: string; env: 'test' | 'production' } | null;
 };

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LEAD_MINUTES, pickupSlots } from '../../keystone/domain/pickupWindows';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatPrice } from '../lib/format';
@@ -14,6 +15,16 @@ const PLACE = `mutation($input: JSON!) { placeCannabisPickupOrder(input: $input)
 /** The bag and the checkout: contact, date of birth, pickup window, payment. The server re-prices everything. */
 type Quote = { subtotalCents: number; taxCents: number; totalCents: number };
 const usDate = (iso: string) => { const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[2]}/${m[3]}/${m[1]}` : ''; };
+
+// Local previews only. The order resolver still checks current rules and exact ISO.
+function preview(options: PickupOptions, now: Date) {
+  const hours = options.pickupHours;
+  if (hours && options.pickupEnabled && options.timezone) {
+    return pickupSlots(hours.opensMinute, hours.closesMinute, options.timezone, now);
+  }
+  // Older responses cannot supply new windows. Never infer operating hours.
+  return options.slots.filter(slot => Date.parse(slot.start) >= now.getTime() + LEAD_MINUTES * 60_000);
+}
 
 export function CheckoutForm({ account = null }: { account?: { name: string; email: string; phone: string; dateOfBirth: string } | null }) {
   const router = useRouter();
@@ -40,7 +51,49 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
     return () => { current = false; };
   }, [bagKey]);
 
-  useEffect(() => { getPickupOptions().then(next => { setOptions(next); setMethod(next.card ? 'card' : 'pickup'); }).catch(failure => setLoadError(failure.message)); }, []);
+  const [pickup, setPickup] = useState('');
+  const [day, setDay] = useState('');
+  const [windowError, setWindowError] = useState('');
+  const rejected = useRef(new Set<string>());
+  useEffect(() => {
+    let active = true;
+    getPickupOptions().then(next => {
+      if (!active) return;
+      setOptions(next);
+      setMethod(next.card ? 'card' : 'pickup');
+      setPickup(next.slots[0]?.start ?? '');
+    }).catch(failure => { if (active) setLoadError(failure.message); });
+    return () => { active = false; };
+  }, []);
+
+  const checkWindow = () => {
+    if (!options) return false;
+    const slots = preview(options, new Date()).filter(slot => !rejected.current.has(slot.start));
+    setOptions({ ...options, slots });
+    if (pickup && !slots.some(slot => slot.start === pickup)) {
+      setPickup('');
+      setWindowError('Choose a new pickup window.');
+      return false;
+    }
+    return Boolean(pickup);
+  };
+  useEffect(() => {
+    if (!options?.pickupEnabled || !options.timezone || busy || notice) return;
+    // Every slot and local midnight is minute-aligned. Include the exact lead boundary.
+    const tick = () => { checkWindow(); };
+    const visible = () => { if (!document.hidden) tick(); };
+    const first = options.slots[0];
+    const now = Date.now();
+    const stale = first && Date.parse(first.start) < now + LEAD_MINUTES * 60_000;
+    // Refresh one millisecond past the minute, not at the inclusive cutoff.
+    const delay = now % 60_000 === 0 ? 1 : 60_001 - now % 60_000;
+    const timer = setTimeout(tick, stale ? 0 : delay);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [options, pickup, busy, notice]);
 
   // "Mountain Time": the store's zone in words, never the raw "America/Denver".
   const zoneName = useMemo(() => {
@@ -55,20 +108,19 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
     if (!options) return [];
     const format = (iso: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: options.timezone, ...opts }).format(new Date(iso));
     const groups = new Map<string, Array<{ start: string; label: string }>>();
+    const formatter = new Intl.DateTimeFormat('en-US', { timeZone: options.timezone || 'UTC', hour: 'numeric', minute: '2-digit', timeZoneName: 'shortOffset' });
+    const clock = (iso: string) => formatter.format(new Date(iso));
     for (const slot of options.slots) {
       const day = format(slot.start, { weekday: 'long', month: 'short', day: 'numeric' });
-      groups.set(day, [...(groups.get(day) ?? []), { start: slot.start, label: `${format(slot.start, { hour: 'numeric', minute: '2-digit' })} – ${format(slot.end, { hour: 'numeric', minute: '2-digit' })}` }]);
+      groups.set(day, [...(groups.get(day) ?? []), { start: slot.start, label: `${clock(slot.start)} – ${clock(slot.end)}` }]);
     }
     return [...groups.entries()];
   }, [options]);
 
-  // The soonest window is chosen for the shopper; they change it only if they want a later one.
-  const [chosen, setPickup] = useState('');
-  const [day, setDay] = useState<number | null>(null);
-  const allSlots = slotGroups.flatMap(([, slots]) => slots);
-  const pickup = allSlots.some(slot => slot.start === chosen) ? chosen : allSlots[0]?.start ?? '';
-  const dayIndex = day != null && day < slotGroups.length ? day : Math.max(0, slotGroups.findIndex(([, slots]) => slots.some(slot => slot.start === pickup)));
-  const todayLabel = options ? new Intl.DateTimeFormat('en-US', { timeZone: options.timezone, weekday: 'long', month: 'short', day: 'numeric' }).format(new Date()) : '';
+  const selectedDay = slotGroups.findIndex(([, slots]) => slots.some(slot => slot.start === pickup));
+  const viewedDay = slotGroups.findIndex(([label]) => label === day);
+  const dayIndex = viewedDay >= 0 ? viewedDay : Math.max(0, selectedDay);
+  const todayLabel = options?.timezone ? new Intl.DateTimeFormat('en-US', { timeZone: options.timezone, weekday: 'long', month: 'short', day: 'numeric' }).format(new Date()) : '';
 
   if (notice) return <div className="space-y-4" role="status"><p className="cn-name text-[26px] text-cn-ink">{notice.text}</p><p className="text-[17px] text-cn-ink-2">Order reference <span className="cn-num font-semibold text-cn-ink" data-testid="order-reference">{notice.reference}</span></p><Link href={notice.href} className="cn-btn">View your order</Link></div>;
   if (bag.ready && bag.items.length === 0) return <div className="space-y-4"><p className="cn-name text-[26px] text-cn-ink">Your bag is empty</p><Link href="/#menu" data-tone="ink" className="cn-btn">See the menu</Link></div>;
@@ -76,7 +128,7 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || !options) return;
-    if (!pickup) { setError('No pickup times are available right now.'); return; }
+    if (!checkWindow()) return;
     setError(''); setBusy(true);
     const form = new FormData(event.currentTarget);
     try {
@@ -93,7 +145,14 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
       if (order.message) { setNotice({ text: order.message, href: orderPath, reference: order.reference }); return; }
       router.push(orderPath);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Something went wrong. Please try again.');
+      if (failure instanceof Error && failure.message === 'That pickup time is no longer available. Choose another.') {
+        rejected.current.add(pickup);
+        setOptions({ ...options, slots: options.slots.filter(slot => slot.start !== pickup) });
+        setPickup('');
+        setWindowError(failure.message);
+      } else {
+        setError(failure instanceof Error ? failure.message : 'Something went wrong. Please try again.');
+      }
       // A declined or rejected attempt may be retried with new details under a new key.
       key.current = crypto.randomUUID(); setBusy(false);
     }
@@ -134,15 +193,16 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
         <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Email</span><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account?.email} readOnly={Boolean(account)} className="cn-field" /></label>
         <label className="block"><span className="mb-1 block text-[14px] text-cn-ink-2">Date of birth ({options?.minimumAge ?? 21}+ only)</span><input name="dateOfBirth" type="text" inputMode="numeric" placeholder="MM/DD/YYYY" maxLength={10} pattern={BIRTH_DATE_PATTERN} title="Month/day/year, for example 04/09/1986" autoComplete="bday" required defaultValue={account ? usDate(account.dateOfBirth) : undefined} onChange={event => formatBirthDateInput(event.currentTarget)} className="cn-field" /></label>
       </div>
-      <fieldset className="min-w-0">
+      <fieldset className="min-w-0" disabled={busy}>
         <legend className="cn-name mb-2 text-[18px] text-cn-ink">Pickup window{zoneName ? <span className="ml-2 text-[14px] font-normal text-cn-ink-3 [font-family:var(--font-cn-sans)]">times in {zoneName}</span> : null}</legend>
         <input type="hidden" name="pickupStart" value={pickup} />
+        {windowError && <p role="alert">{windowError}</p>}
         {!options ? <p className="text-[15px] text-cn-ink-3">Loading times…</p> : !slotGroups.length ? <p role="status" className="text-[16px] text-cn-ink">No times available right now</p> : <>
           {slotGroups.length > 1 && <div role="tablist" aria-label="Pickup day" className="cn-scroll -mx-4 flex gap-5 overflow-x-auto border-b border-cn-line px-4 sm:mx-0 sm:px-0">
-            {slotGroups.map(([day], index) => <button key={day} type="button" role="tab" aria-selected={index === dayIndex} aria-current={index === dayIndex ? 'true' : undefined} onClick={() => setDay(index)} className="cn-tab min-h-11">{index === 0 && day === todayLabel ? 'Today' : day}</button>)}
+            {slotGroups.map(([day], index) => <button key={day} type="button" role="tab" aria-selected={index === dayIndex} aria-current={index === dayIndex ? 'true' : undefined} onClick={() => setDay(day)} className="cn-tab min-h-11">{index === 0 && day === todayLabel ? 'Today' : day}</button>)}
           </div>}
           <div role="radiogroup" aria-label="Pickup time" className="mt-3 grid max-h-[232px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-            {slotGroups[dayIndex][1].map(slot => <button key={slot.start} type="button" role="radio" aria-checked={pickup === slot.start} data-on={pickup === slot.start || undefined} onClick={() => setPickup(slot.start)} className="cn-slot cn-num">{slot.label}</button>)}
+            {slotGroups[dayIndex][1].map(slot => <button key={slot.start} type="button" role="radio" aria-checked={pickup === slot.start} data-on={pickup === slot.start || undefined} onClick={() => { setPickup(slot.start); setWindowError(''); }} className="cn-slot cn-num">{slot.label}</button>)}
           </div>
         </>}
       </fieldset>
@@ -154,7 +214,7 @@ export function CheckoutForm({ account = null }: { account?: { name: string; ema
       {method === 'card' && card && <><CardFields />{anet.error && <p role="alert">{anet.error}</p>}</>}
       <label className="flex min-h-11 items-start gap-3 text-[16px]"><input type="checkbox" name="idNotice" required className="cn-check mt-0.5" /><span>I’ll bring a valid government-issued photo ID to pickup. No ID, no order.</span></label>
       {error && <p role="alert" className="text-[16px] font-semibold text-cn-warn">{error}</p>}
-      <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full sm:w-auto" disabled={busy || !options || (method === 'card' && !anet.loaded)}>{busy ? 'Placing your order…' : quote ? `Place pickup order · ${money(quote.totalCents)}` : 'Place pickup order'}</button>
+      <button type="submit" data-tone="ink" className="cn-btn min-h-12 w-full sm:w-auto" disabled={busy || !pickup || !options || (method === 'card' && !anet.loaded)}>{busy ? 'Placing your order…' : quote ? `Place pickup order · ${money(quote.totalCents)}` : 'Place pickup order'}</button>
     </form>
   </div>;
 }

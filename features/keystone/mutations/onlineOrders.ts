@@ -65,6 +65,8 @@ export async function cannabisPickupOptions(_root: unknown, _args: unknown, cont
     minimumAge: pack.adultMinimumAge,
     currencyCode: premises.currencyCode ?? "USD",
     timezone,
+    // Already public visit hours, for presentation-only updates between server checks.
+    pickupHours: pack.pickupEnabled && timezone ? { opensMinute: pack.operatingStartMinute, closesMinute: pack.operatingEndMinute } : null,
     slots: pack.pickupEnabled && timezone ? pickupSlots(pack.operatingStartMinute, pack.operatingEndMinute, timezone) : [],
     card,
     payAtPickup: ["cash", "debit"].some(type => (pack.allowedTenderTypes as string[]).includes(type)),

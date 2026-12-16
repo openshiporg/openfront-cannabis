@@ -4,7 +4,7 @@
  * shopper submits is only accepted if it is one the store would have offered.
  */
 export const SLOT_MINUTES = 30;
-const LEAD_MINUTES = 45;
+export const LEAD_MINUTES = 45;
 const DAYS_AHEAD = 2;
 // Enough for every window of today and the next two days, so a later day can always be chosen.
 const MAX_SLOTS = 144;
