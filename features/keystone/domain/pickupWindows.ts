@@ -9,8 +9,12 @@ const DAYS_AHEAD = 2;
 // Enough for every window of today and the next two days, so a later day can always be chosen.
 const MAX_SLOTS = 144;
 
-function offsetMs(instant: number, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(instant));
+function zoneClock(timeZone: string) {
+  return new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function offsetMs(instant: number, clock: Intl.DateTimeFormat) {
+  const parts = clock.formatToParts(new Date(instant));
   const get = (type: string) => Number(parts.find(part => part.type === type)?.value);
   return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - Math.floor(instant / 1000) * 1000;
 }
@@ -18,8 +22,9 @@ function offsetMs(instant: number, timeZone: string) {
 /** The instant at which the wall clock in `timeZone` reads `year-month-day` plus `minute` minutes after midnight. */
 export function localInstant(year: number, month: number, day: number, minute: number, timeZone: string) {
   const wall = Date.UTC(year, month - 1, day, 0, minute);
-  let instant = wall - offsetMs(wall, timeZone);
-  instant = wall - offsetMs(instant, timeZone);
+  const clock = zoneClock(timeZone);
+  let instant = wall - offsetMs(wall, clock);
+  instant = wall - offsetMs(instant, clock);
   return new Date(instant);
 }
 
@@ -34,16 +39,29 @@ export type PickupSlot = { start: string; end: string };
 /** Slots that start at least LEAD_MINUTES from now and end by closing time (closing may be after midnight). */
 export function pickupSlots(opensMinute: number, closesMinute: number, timeZone: string, now = new Date()): PickupSlot[] {
   const slots: PickupSlot[] = [];
+  if (opensMinute === closesMinute || ![opensMinute, closesMinute].every(value => Number.isInteger(value) && value >= 0 && value < 1440)) return slots;
   const today = localDate(now.getTime(), timeZone);
+  const clock = zoneClock(timeZone);
   const earliest = now.getTime() + LEAD_MINUTES * 60_000;
-  const closeAbs = closesMinute > opensMinute ? closesMinute : closesMinute + 1440;
-  for (let offset = 0; offset <= DAYS_AHEAD && slots.length < MAX_SLOTS; offset += 1) {
-    const base = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
-    const [year, month, day] = [base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate()];
+  const overnight = closesMinute < opensMinute;
+  const closeAbs = overnight ? closesMinute + 1440 : closesMinute;
+  // Overnight hours may still be running from yesterday. Keep the original slot cadence.
+  for (let offset = overnight ? -1 : 0; offset <= DAYS_AHEAD && slots.length < MAX_SLOTS; offset += 1) {
+    const base = Date.UTC(today.year, today.month - 1, today.day + offset);
+    // Try both offsets around a clock change, earliest real instant first.
+    // Round-trip each candidate to reject skipped times and repeated labels.
+    const offsets = [...new Set([offsetMs(base - 86400000, clock), offsetMs(base + 3 * 86400000, clock)])].sort((a, b) => b - a);
     for (let minute = opensMinute; minute + SLOT_MINUTES <= closeAbs && slots.length < MAX_SLOTS; minute += SLOT_MINUTES) {
-      const start = localInstant(year, month, day, minute, timeZone);
-      if (start.getTime() < earliest) continue;
-      slots.push({ start: start.toISOString(), end: new Date(start.getTime() + SLOT_MINUTES * 60_000).toISOString() });
+      const wall = base + minute * 60_000;
+      for (const adjustment of offsets) {
+        const start = wall - adjustment;
+        if (start < earliest || offsetMs(start, clock) !== adjustment) continue;
+        const end = start + SLOT_MINUTES * 60_000;
+        const endWall = end + offsetMs(end, clock);
+        if (endWall <= wall || endWall > base + closeAbs * 60_000) continue;
+        slots.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString() });
+        break;
+      }
     }
   }
   return slots;
