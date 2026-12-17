@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test:calendar": "node --import tsx --test tests/pickup-calendar-boundaries.test.ts",
     "test": "node --test tests/pickup-mounted.test.cjs && node --experimental-strip-types --test tests/*.test.ts",
     "migrate:gen": "keystone build --no-ui && tsx features/keystone/view-order/generate-view-order.ts && prisma migrate dev",
     "migrate": "prisma migrate deploy"
